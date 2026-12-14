@@ -7,3 +7,5 @@ server/config.json
 server/ai-*.json
 *.log
 *.zip
+__pycache__/
+*.pyc
