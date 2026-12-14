@@ -36,11 +36,11 @@ if (existsSync(webDist)) {
     root: webDist,
     preCompressed: true,
     cacheControl: false,
-    setHeaders(res, filePath) {
+    setHeaders(reply, filePath) {
       // Vite 的 assets 文件名自带内容哈希，可永久缓存；HTML 必须每次校验，才能及时拿到新哈希。
       const isHashedAsset = filePath.includes(`${path.sep}assets${path.sep}`);
-      if (isHashedAsset) res.setHeader('Vary', 'Accept-Encoding');
-      res.setHeader('Cache-Control', isHashedAsset ? 'public, max-age=31536000, immutable' : 'no-cache');
+      if (isHashedAsset) reply.header('Vary', 'Accept-Encoding');
+      reply.header('Cache-Control', isHashedAsset ? 'public, max-age=31536000, immutable' : 'no-cache');
     },
   });
   // 只有真实存在的页面路由才回落到 index.html；旧资源、乱敲的路径一律 404
