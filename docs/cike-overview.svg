@@ -1,35 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="470" viewBox="0 0 1120 470" role="img" aria-labelledby="title desc">
-<title id="title">A stylized preview of the Cike Dashboard</title><desc id="desc">An indigo coastal scene at dusk, next to smaller panels for today's vocabulary and viewer access. This is an illustration, not live personal data.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 416" width="1080" height="416" role="img" aria-labelledby="title description">
+<title id="title">此刻界面插画</title><desc id="description">靛蓝海面与一轮暖月，旁边是一张写有 breeze 的每日单词卡。</desc>
 <defs>
- <linearGradient id="paper" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#151e41"/><stop offset="1" stop-color="#293b69"/></linearGradient>
- <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#162350"/><stop offset=".68" stop-color="#6d79a0"/><stop offset="1" stop-color="#b49da8"/></linearGradient>
- <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#4d668d"/><stop offset="1" stop-color="#1a305a"/></linearGradient>
- <clipPath id="scene"><rect x="32" y="74" width="704" height="364" rx="20"/></clipPath>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#121c3e"/><stop offset=".72" stop-color="#54618e"/><stop offset="1" stop-color="#a08794"/></linearGradient>
+<linearGradient id="sea" x2="0" y2="1"><stop stop-color="#4f6190"/><stop offset="1" stop-color="#1c2d57"/></linearGradient>
+<linearGradient id="paper" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff9ec"/><stop offset="1" stop-color="#e3e9fc"/></linearGradient>
+<clipPath id="frame"><rect width="1080" height="416" rx="30"/></clipPath>
 </defs>
-<rect width="1120" height="470" rx="32" fill="#121b38"/>
-<rect x="1" y="1" width="1118" height="468" rx="31" fill="url(#paper)" stroke="#53628d"/>
-<g font-family="system-ui,sans-serif" fill="#eef2ff">
- <rect x="32" y="28" width="24" height="24" rx="7" fill="#34467c"/><path d="M37 43h4l3-6 4 6h4" fill="none" stroke="#dce6ff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="48" cy="35" r="1.6" fill="#ffd9ab"/>
- <text x="67" y="46" font-size="20" letter-spacing="2.6" font-weight="650">CIKE</text>
- <text x="1086" y="45" text-anchor="end" font-size="16" letter-spacing="2" fill="#d5def6">UI ILLUSTRATION</text>
-</g>
-<g clip-path="url(#scene)">
- <rect x="32" y="74" width="704" height="364" fill="url(#sky)"/>
- <circle cx="612" cy="158" r="82" fill="#ecd4ce" opacity=".05"/><circle cx="612" cy="158" r="64" fill="#ecd4ce" opacity=".10"/><circle cx="612" cy="158" r="43" fill="#f7d9bd"/><path d="M642 128a43 43 0 0 1-62 57 43 43 0 0 0 62-57Z" fill="#fbe5cf"/>
- <g fill="#eaf0ff"><circle cx="428" cy="132" r="2"/><circle cx="516" cy="98" r="1.7"/><circle cx="691" cy="123" r="2"/><circle cx="658" cy="197" r="1.7"/><circle cx="371" cy="113" r="1.5"/><path d="M477 161v10m-5-5h10" stroke="#eaf0ff" stroke-width="1.5" stroke-linecap="round"/></g>
- <path d="M32 291c87-12 144-12 199 3 60 1 83-12 131-15 67-4 102 11 160 5 50-6 78-23 123-19l91 18v155H32Z" fill="#5c7198"/>
- <path d="M32 315c113-20 181-2 246 0 69 2 126-18 200-17 74 0 123 13 258-3v143H32Z" fill="url(#sea)"/>
- <g fill="none" stroke-linecap="round"><path d="M451 335c58-3 100-1 166-3m-45 20c56-4 93-2 130-3m-250 23c48-3 95-4 158-3m22 31h57" stroke="#b9c9e7" opacity=".49" stroke-width="2"/><path d="M537 322h100m-35 22h49m-97 43 95-3" stroke="#f5dabd" opacity=".54" stroke-width="2"/></g>
- <rect x="64" y="107" width="132" height="32" rx="16" fill="#18274f" opacity=".95"/><circle cx="83" cy="123" r="4" fill="#ffd9ab"/>
- <g font-family="system-ui,sans-serif"><text x="97" y="129" font-size="17" fill="#eef3ff">Live status</text>
- <text x="64" y="213" font-size="55" font-weight="630" fill="#f7f8ff">The quiet hour</text>
- <text x="67" y="253" font-size="21" fill="#f6f2f4">A little window into everyday life.</text></g>
-</g>
-<rect x="760" y="74" width="328" height="216" rx="20" fill="#f0effa"/>
-<path d="M1018 74h70v70h-15a55 55 0 0 1-55-55Z" fill="#e2e6f7"/><path d="M1044 107h16m-8-8v16" stroke="#495c98" stroke-width="2" stroke-linecap="round"/>
-<g font-family="system-ui,sans-serif" fill="#263659"><text x="786" y="115" font-size="16" letter-spacing="1.6" font-weight="650">WORD OF THE DAY</text><text x="786" y="222" font-size="19">a soft, gentle wind</text><path d="M786 252h79" stroke="#56699f" stroke-width="2" stroke-linecap="round"/></g>
-<text x="784" y="181" font-size="55" font-family="Georgia,serif" fill="#273a70">breeze</text>
-<rect x="760" y="308" width="328" height="130" rx="20" fill="#263760" stroke="#61729c"/>
-<path d="M787 350v-5a8 8 0 0 1 16 0v5m-18 0h20v15h-20Z" fill="none" stroke="#ffd9ab" stroke-width="2.5" stroke-linejoin="round"/>
-<g font-family="system-ui,sans-serif"><text x="818" y="362" font-size="26" font-weight="620" fill="#f6f7ff">Family access</text><text x="786" y="403" font-size="18" fill="#dee5fa">You decide what to share.</text></g>
-</svg>
+<g clip-path="url(#frame)">
+<rect width="1080" height="416" fill="url(#sky)"/>
+<path d="M0 270q176-25 338 9t358-17q195-32 384 3v151H0z" fill="#6b7399"/>
+<path d="M0 303q199-27 374 0t319-4q214-43 387-4v121H0z" fill="url(#sea)"/>
+<circle cx="628" cy="142" r="96" fill="#ffd9bd" opacity=".08"/><circle cx="628" cy="142" r="72" fill="#ffd9bd" opacity=".12"/><circle cx="628" cy="142" r="48" fill="#f8d9bc"/>
+<g stroke="#eaf0ff" stroke-linecap="round" fill="#eaf0ff"><circle cx="451" cy="77" r="2"/><circle cx="539" cy="91" r="2"/><circle cx="711" cy="91" r="2"/><circle cx="365" cy="103" r="2"/><circle cx="722" cy="209" r="1.7"/><path d="M490 145v13m-6.5-6.5h13" stroke-width="1.6"/></g>
+<g stroke-linecap="round" fill="none" stroke-width="2"><path d="M428 330h111m30 0h77m-141 21h61m27 20h124m-302 6h97m-35 21h157" stroke="#a9b8db" opacity=".56"/><path d="M559 313h141m-105 27h109m-134 14h82" stroke="#f7d8bc" opacity=".69"/></g>
+<g font-family="system-ui,sans-serif"><rect x="57" y="59" width="188" height="47" rx="23.5" fill="#23355f"/><circle cx="80" cy="83" r="5" fill="#f8d9bc"/><text x="96" y="91" font-size="25" font-weight="660" fill="#eaf0ff">实时状态</text>
+<text x="51" y="222" font-size="94" font-weight="670" fill="#f9f8ff">此刻</text>
+<text x="59" y="267" font-size="28" fill="#f6ebf0">忙碌时，也能说声我很好。</text></g>
+<rect x="752" y="71" width="278" height="276" rx="24" fill="#161f43" opacity=".62"/><rect x="744" y="64" width="278" height="276" rx="24" fill="url(#paper)"/>
+<g fill="#263766" font-family="system-ui,sans-serif"><text x="777" y="116" font-size="25" font-weight="650">每日单词</text><path d="M778 144h205" opacity=".4" stroke="#6077a0"/><text x="778" y="260" font-size="29">微风</text><text x="778" y="302" font-size="18" font-weight="650" letter-spacing="1.2">WORD OF THE DAY</text></g>
+<text x="773" y="220" font-family="Georgia,serif" font-size="69" fill="#27375e">breeze</text>
+</g></svg>

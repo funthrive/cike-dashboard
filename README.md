@@ -1,26 +1,19 @@
 # 此刻 · Cike Dashboard
 
-你忙的时候，家人也能看一眼你的近况。想分享哪些，由你决定。
+**给家人一扇小窗：知道你在忙，也不用打断你。** 你决定谁能看、能看什么。
 
-[**自托管安装指南 →**](docs/self-hosting.md) · [English setup guide](docs/self-hosting.md#english-quick-start) · [Windows 采集端](collectors/windows.py)
+[**开始自托管 →**](docs/self-hosting.md#安装与配置) · [English setup](docs/self-hosting.md#english-quick-start) · [源码导览](docs/project-guide.md)
 
-![此刻的界面示意：蓝色暮景中的实时状态、每日单词和家人查看范围](docs/cike-overview.svg)
+![此刻界面插画：暮色下的实时状态、安静的水面和每日单词](docs/cike-overview.svg)
 
-<sub>界面示意，不含真实活动或位置数据。</sub>
+<sub>界面插画，不是实时画面，不含个人活动或位置数据。</sub>
 
-### 你可以用它做什么
+### 开始使用
 
-- **看看此刻。** 用实时状态和使用记录了解设备上的活动。首页的天空随昼夜变化。
-- **留一句话。** 写下今天的一句话或心情，留空就不显示。每日英文单词有自己的小卡片，不用手动填写。
-- **只分享你想分享的。** 由你审批家人账号、控制查看范围。新安装不会预先开启家人的实时状态或历史查看。
+1. **搭建网页。** 准备 Node.js 24、HTTPS 域名和自己的飞书登录应用。[按步骤配置](docs/self-hosting.md#安装与配置)。
+2. **接入电脑。** 运行 [Windows 采集脚本](collectors/windows.py)，切换一个应用，查看实时状态。新安装没有预置记录。
+3. **决定分享范围。** 家人申请、你审批；实时状态和历史默认不对家人开放。每日单词自动更新；一句话或心情只有你写了才显示。
 
-### 从空白开始
+这个仓库是**可独立部署的公开源码版**：包含网页、服务端和基础 Windows 采集器。它不是私人部署的镜像，不包含 Android 安装包、自动更新渠道或采集记录。[查看功能边界 →](docs/project-guide.md#公开版包含什么)
 
-用自己的服务器、HTTPS 域名和飞书应用搭建；已有 Windows 电脑可直接运行仓库里的基础采集脚本。仓库不含预置账号、凭据或采集记录。
-
-[安装步骤和配置示例 →](docs/self-hosting.md#安装与配置)
-
-### About Cike
-
-Cike is a self-hosted activity dashboard for you and the family members you approve. See live status and history, share an optional daily note, or learn a word a day. [Set up your own instance →](docs/self-hosting.md#english-quick-start)
-
+**English:** Cike is a self-hosted activity dashboard for the family members you approve. This repository includes the web app, server and a basic Windows collector. [Install Cike →](docs/self-hosting.md#english-quick-start)
