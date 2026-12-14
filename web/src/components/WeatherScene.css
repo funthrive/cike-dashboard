@@ -1,0 +1,116 @@
+.hero-weather-slot {
+  position: relative;
+  margin-top: 8px;
+  width: 100%;
+  height: 24px;
+  flex: 0 0 24px;
+}
+.hero-weather-reading {
+  position: absolute;
+  inset: 0 auto auto 0;
+  padding: 3px 9px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 12px;
+  color: #f1f8ff;
+  background: #101d3970;
+  font-size: 12px;
+  line-height: 1.44;
+}
+.weather-fade-in {
+  animation: weather-fade-in .62s ease-out both;
+}
+.weather-fade-out {
+  animation: weather-fade-out .62s ease-out both;
+  pointer-events: none;
+}
+@keyframes weather-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes weather-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .weather-fade-in { animation: none; }
+  .weather-fade-out { display: none; animation: none; }
+}
+.scenery-weather-cloud {
+  animation: scenery-weather-cloud 25s ease-in-out infinite alternate;
+}
+.scenery-weather-rainfall {
+  animation: scenery-weather-rainfall var(--rain-duration, 1.84s) linear infinite var(--rain-delay, -.19s);
+}
+.scenery-weather-rainfall.rain-field-1 { --rain-duration: 2.07s; --rain-delay: -.8s; }
+.scenery-weather-rainfall.rain-field-2 { --rain-duration: 1.13s; --rain-delay: -.51s; }
+.scenery-weather-rain.weather-heavy .rain-field-0 { --rain-duration: 1.31s; }
+.scenery-weather-rain.weather-heavy .rain-field-1 { --rain-duration: 1.43s; }
+.scenery-weather-snowfall {
+  animation: scenery-weather-snowfall 4.8s linear infinite;
+}
+.scenery-weather-snow.weather-heavy .scenery-weather-snowfall {
+  animation-duration: 3.8s;
+}
+.scenery-weather-snowfall.weather-second {
+  animation-delay: -1.75s;
+}
+@keyframes scenery-weather-cloud {
+  to { transform: translateX(19px); }
+}
+@keyframes scenery-weather-rainfall {
+  to { transform: translate(var(--rain-x), var(--rain-y)); }
+}
+@keyframes scenery-weather-snowfall {
+  45% { transform: translate(5px, 22px); }
+  100% { transform: translate(-3px, 48px); }
+}
+
+/* Credits are separate from the status artwork and never increase its height. */
+.weather-credit {
+  margin: 12px 2px 4px;
+  min-width: 0;
+  color: var(--muted);
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.weather-credit-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  column-gap: 8px;
+  row-gap: 2px;
+}
+.weather-credit a {
+  color: inherit;
+  text-decoration: none;
+}
+.weather-credit a:hover, .weather-credit a:focus-visible {
+  color: var(--ink);
+}
+.weather-credit-provider {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: baseline;
+  gap: 6px;
+}
+.weather-credit-provider img {
+  display: block;
+  width: 70px;
+  height: 19px;
+  object-fit: contain;
+  box-sizing: content-box;
+  border-radius: 4px;
+  background: #293b4d;
+  padding: 2px 4px;
+}
+.weather-credit-note {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

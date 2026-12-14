@@ -1,0 +1,32 @@
+import { useState, type CSSProperties } from 'react';
+import { appColor } from '../api';
+import { cachedIconFit, measureIconFit } from './appIconFit';
+import './AppIcon.css';
+
+export function AppIcon({ hash, label, size = 36 }: { hash?: string | null; label: string; size?: number }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  const [measured, setMeasured] = useState<{ hash: string; fit: ReturnType<typeof cachedIconFit> }>();
+  const available = hash && hash !== failed && /^[a-f0-9]{64}$/.test(hash) ? hash : null;
+  const fit = available ? (measured?.hash === available ? measured.fit : cachedIconFit(available)) : null;
+  const style = { '--app-icon-default-size': size + 'px', '--app-icon-accent': appColor(label) } as CSSProperties;
+  return (
+    <span className={'app-icon' + (available ? ' loaded' : '')} aria-hidden="true" style={style}>
+      {available && fit ? (
+        <img
+          key={available}
+          width={size}
+          height={size}
+          loading="lazy"
+          decoding="async"
+          alt=""
+          src={import.meta.env.BASE_URL + 'api/icons/' + available}
+          style={{ transform: `translate(${fit.x}%, ${fit.y}%) scale(${fit.scale})` }}
+          onLoad={(event) => setMeasured({ hash: available, fit: measureIconFit(available, event.currentTarget) })}
+          onError={() => setFailed(available)}
+        />
+      ) : (
+        Array.from(label.trim() || '·')[0].toUpperCase()
+      )}
+    </span>
+  );
+}

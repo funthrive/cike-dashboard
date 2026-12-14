@@ -1,0 +1,87 @@
+.scenery {
+  pointer-events: none;
+}
+@property --cape {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #1a385a;
+}
+.hero.cover { transition: --cape .68s ease-out; }
+.scenery-tone-stops stop { transition: stop-color .68s ease-out; }
+.scenery-tone-fill { transition: fill .68s ease-out; }
+.scenery-sun { transition: opacity .68s ease-out; }
+.scenery-current-one {
+  animation: scenery-current var(--scene-wave-one, 7s) ease-in-out infinite alternate;
+}
+.scenery-current-two {
+  animation: scenery-current var(--scene-wave-two, 5.4s) -3.2s ease-in-out infinite alternate-reverse;
+}
+.scenery-glint {
+  animation: scenery-glint 4.8s ease-in-out infinite alternate;
+}
+.scenery-glint-1 {
+  animation-delay: -1.8s;
+}
+.scenery-glint-2 {
+  animation-delay: -3.5s;
+}
+.scenery-stars-pulse {
+  animation: scenery-twinkle 5.8s ease-in-out infinite alternate;
+}
+.scenery-stars-pulse-2 {
+  animation-delay: -3.7s;
+}
+.scenery-sun-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: scenery-sun-halo 7.8s -1.2s ease-in-out infinite alternate;
+}
+.scenery-cloud {
+  animation: scenery-cloud 22s ease-in-out infinite alternate;
+}
+.scenery-cloud-high {
+  animation: scenery-cloud 33s -21s ease-in-out infinite alternate-reverse;
+}
+.scenery-birds {
+  animation: scenery-flight 13s ease-in-out infinite alternate;
+}
+.scenery-sail {
+  transform-box: fill-box;
+  transform-origin: 50% 90%;
+  animation: scenery-sail 7s ease-in-out infinite alternate;
+}
+.scenery-wake {
+  animation: scenery-glint 3.9s -1s ease-in-out infinite alternate;
+}
+.scenery-paused * {
+  animation-play-state: paused !important;
+}
+@keyframes scenery-current {
+  from { transform: translate(-11px, -.9px); opacity: .68; }
+  to { transform: translate(12px, 1.1px); opacity: 1; }
+}
+@keyframes scenery-glint {
+  from { transform: translate(-4px, -.7px); opacity: .48; }
+  to { transform: translate(7px, .6px); opacity: 1; }
+}
+@keyframes scenery-twinkle {
+  to { opacity: .43; }
+}
+@keyframes scenery-sun-halo {
+  from { transform: scale(.96); opacity: .77; }
+  to { transform: scale(1.075); opacity: 1; }
+}
+@keyframes scenery-cloud {
+  to { transform: translateX(24px); }
+}
+@keyframes scenery-flight {
+  to { transform: translate(27px, -8px); }
+}
+@keyframes scenery-sail {
+  from { transform: translate(-4px, 1px) rotate(-3deg); }
+  to { transform: translate(5px, -1px) rotate(3deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scenery * { animation: none !important; transition: none !important; }
+  .hero.cover { transition: none; }
+}

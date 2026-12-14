@@ -1,0 +1,57 @@
+.app-icon {
+  --app-icon-size: var(--app-icon-default-size);
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  align-self: center;
+  vertical-align: middle;
+  flex: none;
+  inline-size: var(--app-icon-size);
+  block-size: var(--app-icon-size);
+  overflow: hidden;
+  border-radius: 25%;
+  line-height: 1;
+  font-size: calc(var(--app-icon-size) * 0.48);
+  font-weight: 650;
+  color: var(--app-icon-accent);
+  background: color-mix(in srgb, var(--app-icon-accent) 12%, var(--surface));
+}
+
+.app-icon.loaded {
+  background: color-mix(in srgb, var(--surface) 84%, var(--text) 16%);
+}
+
+.app-icon img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+  object-fit: contain;
+}
+
+.device-info .device-now .app-icon {
+  margin-inline-end: 5px;
+}
+
+.hero h2 > .app-icon.loaded {
+  background: #fffffff1;
+  box-shadow: 0 3px 16px #05292524;
+}
+
+.detail-row .app-icon {
+  margin-inline-end: 7px;
+}
+
+@media (max-width: 780px) {
+  .hero h2 > .app-icon {
+    --app-icon-size: 31px;
+  }
+}
+
+@media (max-width: 379px) {
+  .detail-row .app-icon {
+    --app-icon-size: 17px;
+    margin-inline-end: 5px;
+  }
+}

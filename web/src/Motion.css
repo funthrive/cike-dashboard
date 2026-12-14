@@ -1,0 +1,574 @@
+/* Hit targets, responsive motion and the shared navigation rail. */
+:root {
+  --ease: cubic-bezier(0.18, 0.76, 0.24, 1);
+  --spring: cubic-bezier(0.23, 1.15, 0.44, 1);
+}
+.hero h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.hero h2 > span:last-child {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rank-content b .multi-count {
+  font-size: 10px;
+  color: var(--accent);
+  font-weight: 600;
+  vertical-align: middle;
+  border-radius: 6px;
+  padding: 2px 5px;
+  margin-left: 6px;
+  background: var(--tint);
+}
+.rank-wrap .rank {
+  padding: 12px 0;
+}
+.rank-content {
+  min-width: 0;
+}
+.rank-wrap .rank-num {
+  white-space: nowrap;
+}
+.rank-content .bar i,
+.hours-bars > * > span,
+.hours-bars > * > span i,
+.day-list .bar i,
+.week .bar i,
+.trend-bars button i {
+  transition:
+    height 0.42s var(--ease),
+    width 0.4s var(--ease),
+    background-color 0.24s;
+}
+.swipe-tip {
+  display: none;
+}
+.hours-bars {
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.hours-bars > a,
+.hours-bars > button {
+  transition:
+    box-shadow 0.16s,
+    background 0.17s;
+}
+.hours-bars a.chosen,
+.hours-bars button.chosen {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+nav {
+  --rail-offset: 0px;
+  --rail-gap: 4px;
+  gap: var(--rail-gap);
+  isolation: isolate;
+}
+nav a {
+  width: 105px;
+  justify-content: center;
+  padding: 11px 6px;
+  min-height: 44px;
+  transition: color 0.18s ease;
+  z-index: 1;
+}
+nav a.active,
+nav a.active:hover {
+  background: none;
+}
+nav .nav-glider {
+  position: absolute;
+  left: var(--rail-offset);
+  width: calc((100% - 2 * var(--rail-offset) - (var(--tab-count) - 1) * var(--rail-gap)) / var(--tab-count));
+  height: 100%;
+  background: var(--tint);
+  border-radius: 13px;
+  pointer-events: none;
+  transform: translateX(calc(var(--tab-index) * (100% + var(--rail-gap))));
+  transition: transform 0.34s var(--spring);
+}
+body:has(.picker-dialog[open]) {
+  overscroll-behavior: none;
+}
+button,
+.btn,
+.icon-btn,
+.pick,
+.more,
+.switcher button {
+  transition:
+    color 0.17s,
+    background-color 0.16s,
+    box-shadow 0.2s,
+    transform 0.24s var(--spring),
+    opacity 0.16s;
+}
+button:enabled:active,
+.btn:active,
+.more:active {
+  transform: scale(0.97);
+  transition-duration: 75ms;
+}
+.icon-btn:enabled:active,
+.filter-tabs button:active,
+.pick:enabled:active {
+  transform: scale(0.93);
+}
+.switcher button[aria-pressed='true'] {
+  animation: switch-in 0.25s var(--spring);
+}
+.toggle-line input::after {
+  transition: transform 0.28s var(--spring);
+}
+.topbar nav a.active svg,
+.settings-menu button[aria-pressed='true'] svg {
+  animation: tap-icon 0.36s var(--spring);
+}
+.page-heading,
+.intro,
+.account-menu,
+.save-bar,
+.hero h2,
+.hero-title,
+.hero-foot,
+.daily-main > .details,
+.model-breakdown,
+.track-card,
+.setting-block,
+.sign-in,
+.dashboard .card,
+.dashboard .hero,
+.token-total,
+.trend,
+.token-details,
+.model-list {
+  animation: rise 0.36s var(--ease) backwards;
+}
+.dashboard .overview,
+.settings-body .setting-block:nth-child(2),
+.trend {
+  animation-delay: 0.045s;
+}
+.dashboard .ranking,
+.settings-body .setting-block:nth-child(3),
+.model-list,
+.dashboard .loc-card {
+  animation-delay: 0.085s;
+}
+.account-menu.card {
+  transform-origin: top right;
+  animation: pop-in 0.23s var(--spring);
+}
+.hours-bars > * > span,
+.trend-bars button i {
+  transform-origin: bottom;
+  animation: bar-rise 0.55s var(--ease) backwards;
+}
+.rank-content .bar i,
+.day-list .bar i,
+.week .bar i {
+  transform-origin: left;
+  animation: line-grow 0.45s var(--ease) backwards;
+}
+.day-list button,
+.device-row,
+.detail-row,
+.rank-wrap,
+.picker-list .picker-item {
+  animation: rise-min 0.26s var(--ease) backwards;
+}
+.day-list button:nth-child(2),
+.device-row:nth-child(3),
+.rank-wrap:nth-child(3) {
+  animation-delay: 35ms;
+}
+.day-list button:nth-child(3),
+.device-row:nth-child(4),
+.rank-wrap:nth-child(4) {
+  animation-delay: 70ms;
+}
+.picker-list .picker-item {
+  animation-duration: 0.14s;
+}
+.hero-title,
+.hero-foot {
+  animation-duration: 0.28s;
+}
+.seascape .sail {
+  transform-box: fill-box;
+  transform-origin: 50% 90%;
+  animation: drift 6.8s ease-in-out infinite alternate;
+}
+.seascape .sun-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: halo 8s ease-in-out infinite alternate;
+}
+.seascape .sea-birds {
+  animation: birds 11s ease-in-out infinite alternate;
+}
+.seascape .reflection {
+  animation: ripple 4s ease-in-out infinite alternate;
+}
+.live-dot:not(.bad) {
+  position: relative;
+}
+.live-dot:not(.bad)::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border: 1px solid var(--dot);
+  border-radius: 50%;
+  animation: signal 3.3s ease-out infinite;
+}
+@keyframes signal {
+  0% {
+    transform: scale(0.5);
+    opacity: 0.56;
+  }
+  55%,
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+@keyframes drift {
+  0%,
+  100% {
+    transform: translate(-4px, 1px) rotate(-2deg);
+  }
+  25% {
+    transform: translate(0, -1px) rotate(3deg);
+  }
+  50% {
+    transform: translate(5px, 0.5px) rotate(-1deg);
+  }
+  75% {
+    transform: translate(2px, -1px) rotate(2deg);
+  }
+}
+@keyframes birds {
+  to {
+    transform: translate(14px, -7px);
+  }
+}
+@keyframes ripple {
+  to {
+    transform: translateX(6px);
+  }
+}
+@keyframes halo {
+  from {
+    transform: scale(0.94);
+    opacity: 0.82;
+  }
+  to {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+}
+@keyframes tap-icon {
+  from {
+    transform: scale(0.81) translateY(2px);
+  }
+  50% {
+    transform: scale(1.1) translateY(-1px);
+  }
+}
+@keyframes switch-in {
+  from {
+    transform: scale(0.91);
+  }
+}
+@keyframes bar-rise {
+  from {
+    transform: scaleY(0.03);
+    opacity: 0.28;
+  }
+}
+@keyframes line-grow {
+  from {
+    transform: scaleX(0.06);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+}
+@keyframes rise-min {
+  from {
+    opacity: 0.42;
+    transform: translateY(3px);
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+}
+@media (max-width: 980px) {
+  nav a {
+    width: 94px;
+  }
+}
+@media (max-width: 780px) {
+  .topbar {
+    padding-top: env(safe-area-inset-top);
+  }
+  .top-inner {
+    height: 58px;
+  }
+  nav {
+    --rail-offset: 10px;
+    --rail-gap: 4px;
+    align-items: flex-start;
+  }
+  nav .nav-glider {
+    height: 52px;
+    border-radius: 15px;
+  }
+  nav a {
+    width: auto;
+    min-height: 52px;
+    padding: 6px 0;
+  }
+  nav a.active {
+    background: none;
+  }
+  nav a:active {
+    transform: scale(0.95);
+  }
+  .profile {
+    min-height: 44px;
+  }
+  .page {
+    padding-bottom: calc(92px + env(safe-area-inset-bottom));
+  }
+  .page-heading {
+    margin-bottom: 14px;
+  }
+  .sync .icon-btn,
+  .page-heading .icon-btn,
+  .date-tools .icon-btn,
+  .details .interval .icon-btn,
+  .recenter,
+  .account-menu a,
+  .picker-head .icon-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .date-tools input,
+  .date-tools .btn,
+  .btn,
+  .settings .pick,
+  .stay-buttons button,
+  .week button,
+  .list-more,
+  .day-list button,
+  .save-bar .btn {
+    min-height: 44px;
+  }
+  .date-tools input,
+  .search input,
+  .trend select,
+  .settings input:not([type='checkbox']) {
+    font-size: 16px;
+  }
+  .search,
+  .trend select {
+    min-height: 44px;
+  }
+  .switcher button,
+  .switcher.small button {
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+  .switcher.small,
+  .switcher {
+    min-height: 44px;
+  }
+  .switcher {
+    border-radius: 14px;
+  }
+  .switcher button {
+    border-radius: 11px;
+  }
+  .split-entry {
+    min-height: 48px;
+  }
+  .device-analysis {
+    margin-bottom: -9px;
+  }
+  .device-analysis .reveal.open {
+    padding-bottom: 12px;
+  }
+  .hours-bars {
+    height: 88px;
+  }
+  .account-menu .switcher {
+    min-height: 44px;
+  }
+  .account-menu .switcher button {
+    padding-inline: 4px;
+  }
+  .swipe-tip {
+    display: block;
+    color: var(--muted);
+    font-size: 11px;
+    margin: -8px 0 12px;
+  }
+  .details {
+    touch-action: pan-y pinch-zoom;
+  }
+  .hero-copy {
+    max-width: 69%;
+  }
+  .hero h2 {
+    max-width: 100%;
+    font-size: 26px;
+  }
+  .device-row {
+    padding-block: 14px;
+  }
+  .review-grid .details > .section-head {
+    gap: 6px;
+  }
+  .legend {
+    gap: 5px;
+  }
+  .page-heading > div {
+    gap: 7px;
+  }
+  .rank-content b .multi-count {
+    font-size: 11px;
+  }
+  .ranking .rank-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nav-glider {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--green) 5%, transparent);
+  }
+  .settings-body .save-bar {
+    bottom: calc(77px + env(safe-area-inset-bottom));
+    box-shadow: 0 4px 24px #041e2017;
+  }
+
+  body:has(input:focus:not([type='checkbox'])) nav {
+    transform: translateY(130%);
+    visibility: hidden;
+  }
+  body:has(input:focus:not([type='checkbox'])) .settings-body .save-bar {
+    bottom: 8px;
+  }
+}
+@media (min-width: 400px) and (max-width: 490px) {
+  :root {
+    --pad: 21px;
+    --gap: 16px;
+    --radius: 21px;
+  }
+  .wrap {
+    width: calc(100% - 36px);
+  }
+  .page-heading h1 {
+    font-size: 23px;
+  }
+  .page-heading .date-label {
+    display: inline;
+    font-size: 12px;
+  }
+  .hero {
+    min-height: 204px;
+    padding: 23px;
+  }
+  .hero h2 {
+    font-size: 28px;
+  }
+  .hero-title {
+    font-size: 14px;
+  }
+  .metric strong {
+    font-size: 25px;
+  }
+  .metric strong small {
+    font-size: 12px;
+  }
+  .device-info b,
+  .rank-content b {
+    font-size: 15px;
+  }
+  .rank-wrap .rank {
+    padding-block: 14px;
+  }
+  .section-head h2 {
+    font-size: 18px;
+  }
+}
+@media (max-width: 379px) {
+  .page-heading .switcher button {
+    padding-inline: 7px;
+  }
+  .details .interval {
+    gap: 4px;
+  }
+  .date-tools {
+    gap: 5px;
+  }
+  .date-tools input {
+    max-width: 45%;
+    padding-inline: 5px;
+    font-size: 15px;
+  }
+  .date-tools .btn {
+    padding-inline: 10px;
+  }
+  .details .interval b {
+    font-size: 11px;
+  }
+}
+@media (orientation: landscape) and (max-height: 550px) {
+  .wrap {
+    width: calc(100% - max(24px, env(safe-area-inset-left)) - max(24px, env(safe-area-inset-right)));
+  }
+  .top-inner {
+    height: 52px;
+  }
+  .page {
+    padding-top: 14px;
+    padding-bottom: calc(34px + env(safe-area-inset-bottom));
+  }
+  .hero {
+    min-height: 185px;
+  }
+  nav a {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  button:enabled:active,
+  .btn:active,
+  .more:active {
+    transform: none !important;
+  }
+}
+
+.map-pending {
+  height: 1px;
+  min-width: 1px;
+  order: 4;
+}

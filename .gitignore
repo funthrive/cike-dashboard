@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env*
+server/config.json
+*.db*
+*.sqlite*
+server/ai-*.json
+*.log
+*.zip

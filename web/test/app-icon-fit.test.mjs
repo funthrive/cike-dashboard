@@ -1,0 +1,33 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { fitIconAlpha, nominalIconFit } from '../src/components/appIconFit.ts';
+
+const side = 48;
+function picture(x1, y1, x2, y2, stray = false) {
+  const pixels = new Uint8ClampedArray(side * side * 4);
+  for (let y = y1; y < y2; y++) {
+    for (let x = x1; x < x2; x++) pixels[(y * side + x) * 4 + 3] = 255;
+  }
+  if (stray) pixels[3] = 255;
+  return pixels;
+}
+
+test('opaque and padded square marks get the same visible width and balanced position', () => {
+  assert.deepEqual(fitIconAlpha(picture(0, 0, 48, 48), side), nominalIconFit);
+  const fit = fitIconAlpha(picture(0, 12, 24, 36, true), side);
+  assert.equal((24 / side) * fit.scale, nominalIconFit.scale);
+  assert.equal(fit.x, 39);
+  assert.equal(fit.y, 0);
+});
+
+test('non-square marks retain one common scale on both axes', () => {
+  const fit = fitIconAlpha(picture(4, 16, 44, 32), side);
+  assert.equal((40 / side) * fit.scale, nominalIconFit.scale);
+  assert.equal(fit.x, 0);
+  assert.equal(fit.y, 0);
+});
+
+test('empty artwork uses the safe default and very tiny artwork is never enlarged excessively', () => {
+  assert.deepEqual(fitIconAlpha(picture(0, 0, 0, 0, true), side), nominalIconFit);
+  assert.equal(fitIconAlpha(picture(23, 23, 25, 25), side).scale, 1.6);
+});

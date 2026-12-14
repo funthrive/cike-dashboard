@@ -1,0 +1,289 @@
+.date-tools {
+  margin: 0 0 19px;
+  gap: 8px;
+}
+.date-tools input {
+  max-width: 52%;
+}
+.date-tools input::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+}
+.date-tools .btn {
+  margin-left: 4px;
+}
+.explain {
+  font-size: 12px;
+  color: var(--muted);
+  max-width: 100%;
+}
+.explain[open] {
+  flex-basis: 100%;
+  padding: 12px 15px;
+  background: var(--soft);
+  border-radius: 10px;
+}
+.explain summary {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  color: var(--accent);
+}
+.explain p {
+  margin-top: 7px;
+}
+.interval {
+  gap: 8px;
+}
+.interval b {
+  font-size: 14px;
+  font-weight: 550;
+}
+.interval button {
+  width: 32px;
+  height: 32px;
+}
+.details .switcher {
+  display: inline-flex;
+  margin: 0 0 15px;
+}
+.time-band {
+  position: relative;
+  height: 26px;
+  background: var(--soft);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.time-band span {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  min-width: 1px;
+}
+.detail-meta {
+  color: var(--muted);
+  font-size: 12px;
+  display: flex;
+  justify-content: space-between;
+  margin: 14px 0 10px;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.detail-row {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 13px 0;
+  align-items: baseline;
+}
+.detail-row + .detail-row {
+  border-top: 1px solid var(--line);
+}
+.detail-row > span,
+.detail-row time {
+  font-size: 13px;
+  color: var(--muted);
+}
+.detail-row b {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.detail-row b i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 7px;
+}
+.detail-row small {
+  margin-left: 10px;
+  overflow-wrap: anywhere;
+}
+.detail-row p {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.light-times {
+  display: flex;
+  gap: 20px;
+}
+.light-times > div {
+  flex: 1;
+  color: var(--muted);
+  font-size: 13px;
+}
+.light-times svg {
+  margin-right: 6px;
+}
+.light-times b {
+  display: block;
+  color: var(--text);
+  font-size: 22px;
+  letter-spacing: -0.03em;
+  margin-top: 4px;
+}
+.routine .hint {
+  margin-top: 14px;
+}
+.week button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 52px 1fr 68px;
+  gap: 8px;
+  text-align: left;
+  align-items: center;
+  color: var(--ink);
+  padding: 10px 4px;
+  font-size: 13px;
+  border-radius: 7px;
+}
+.week button b {
+  text-align: right;
+  font-weight: 550;
+}
+.week button:hover,
+.day-list button:hover {
+  background: var(--soft);
+}
+.review-grid .loc-map.tall {
+  height: 330px;
+}
+.track-key {
+  display: inline-block;
+  width: 16px;
+  height: 4px;
+  background: #3370ff;
+  vertical-align: middle;
+  margin-right: 6px;
+  border-radius: 10px;
+}
+.track-key.stay {
+  height: 12px;
+  width: 12px;
+  border: 1px solid #3370ff;
+  background: #3370ff26;
+}
+.track-note,
+.stay-buttons {
+  display: flex;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 13px;
+}
+.stay-buttons {
+  gap: 8px;
+}
+.stay-buttons button {
+  padding: 6px 11px;
+  font-size: 12px;
+  min-height: 30px;
+}
+.track-empty {
+  display: grid;
+  gap: 8px;
+  color: var(--muted);
+}
+.recent .metrics {
+  margin: 26px 0;
+}
+.day-list {
+  margin-top: 20px;
+}
+.day-list button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 62px 1fr 100px minmax(0, 24%) 18px;
+  align-items: center;
+  gap: 20px;
+  text-align: left;
+  font-size: 13px;
+  border-top: 1px solid var(--line);
+  padding: 13px 0;
+  color: var(--ink);
+}
+.day-list .bar {
+  position: relative;
+  height: 14px;
+  background: var(--soft);
+  border-radius: 4px;
+}
+.day-list .bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 4px;
+}
+.day-list .bar i:first-child {
+  background: var(--pale);
+}
+.day-list small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.day-list button > span:nth-child(3) {
+  text-align: right;
+}
+@media (max-width: 780px) {
+  .daily-main,
+  .daily-aside {
+    display: contents;
+  }
+  .daily-aside .ranking {
+    order: 1;
+  }
+  .daily-aside .routine {
+    order: 2;
+  }
+  .daily-main .track-card {
+    order: 3;
+  }
+  .daily-aside .week {
+    order: 4;
+  }
+  .day-list button {
+    grid-template-columns: 42px 1fr 86px 12px;
+    gap: 10px;
+    padding: 14px 0;
+    font-size: 12px;
+  }
+  .day-list small {
+    display: none;
+  }
+  .day-list .bar {
+    height: 10px;
+  }
+  .interval b {
+    font-size: 12px;
+  }
+  .date-tools {
+    margin-bottom: 14px;
+    gap: 6px;
+  }
+  .review-grid .loc-map.tall {
+    height: 260px;
+  }
+  .detail-row {
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    gap: 7px;
+  }
+  .detail-row > span,
+  .detail-row time,
+  .detail-meta {
+    font-size: 11px;
+  }
+  .detail-row small {
+    display: block;
+    margin: 1px 0 0;
+    font-size: 11px;
+  }
+  .detail-row b {
+    font-size: 13px;
+  }
+  .search input {
+    font-size: 14px;
+  }
+}
