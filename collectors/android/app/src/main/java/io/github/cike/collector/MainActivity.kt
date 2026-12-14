@@ -12,6 +12,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings as AndroidSettings
 import android.text.InputType
+import android.text.method.PasswordTransformationMethod
 import android.view.WindowInsets
 import android.widget.Button
 import android.widget.CheckBox
@@ -73,9 +74,10 @@ class MainActivity : Activity() {
             return EditText(this).apply {
                 id = android.view.View.generateViewId()
                 labelView.labelFor = id
-                inputType = type
-                hint = hintValue
                 setSingleLine()
+                inputType = type
+                if (key == "key") transformationMethod = PasswordTransformationMethod.getInstance()
+                hint = hintValue
                 setText(p.getString(key, ""))
                 form.addView(this)
             }
@@ -85,6 +87,7 @@ class MainActivity : Activity() {
             compoundDrawablePadding = dp(8)
         }
         status = text("采集已停止", 16f, 12).apply { accessibilityLiveRegion = android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE }
+        stop = button("停止采集") { stopService(Intent(this, CollectorService::class.java)) }
         text("只上报前台应用名称、亮屏状态与可用的交互证据。不会上传安装列表、输入内容或位置。", 14f, 8)
         val origin = field("服务器地址", "https://dashboard.example.com", "origin", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
         val device = field("设备标识", "在服务端创建的设备标识", "device", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)
@@ -111,7 +114,6 @@ class MainActivity : Activity() {
             if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
                 requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
-        stop = button("停止采集") { stopService(Intent(this, CollectorService::class.java)) }
         form.requestFocus()
     }
     override fun onResume() { super.onResume(); handler.post(tick) }
