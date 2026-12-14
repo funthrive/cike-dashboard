@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Static rounded icon for inline branding and the unqualified launcher fallback. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp" android:height="48dp"
+    android:viewportWidth="72" android:viewportHeight="72">
+    <path android:pathData="M16,0 H56 Q72,0 72,16 V56 Q72,72 56,72 H16 Q0,72 0,56 V16 Q0,0 16,0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear"
+                android:startX="0" android:startY="0" android:endX="72" android:endY="72"
+                android:startColor="#153969" android:centerColor="#205287" android:endColor="#102B55" />
+        </aapt:attr>
+    </path>
+    <group android:translateX="-18" android:translateY="-18">
+        <path android:fillColor="#28FFD39B" android:pathData="M66.4,37.7 A10.6,10.6 0,1 1,45.2 37.7 A10.6,10.6 0,1 1,66.4 37.7 Z" />
+        <path android:fillColor="#FFFFCB8C" android:pathData="M63.4,37.7 A7.6,7.6 0,1 1,48.2 37.7 A7.6,7.6 0,1 1,63.4 37.7 Z" />
+        <path android:strokeColor="#B2E6FF" android:strokeWidth="4.4"
+            android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M29,56 C37,56 40.5,50 48,50 C55,50 58.8,56 65.2,56 C70.9,56 74.5,52.8 79,52" />
+        <path android:strokeColor="#6CBDF5" android:strokeWidth="3.6"
+            android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M33,67 C40,67 43.8,62.5 50,62.5 C56.7,62.5 60.3,68 66.6,68 C71.1,68 73.6,66.2 76,64.8" />
+    </group>
+</vector>

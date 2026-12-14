@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">此刻采集 · 自托管</string>
+    <string name="collector_notice">正在采集前台应用和使用状态</string>
+</resources>
