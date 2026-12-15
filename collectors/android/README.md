@@ -1,6 +1,8 @@
 # 此刻 Android 采集器（公开自托管版）
 
-支持 Android 8.0+。需要 JDK 17、Gradle 8.9、Android SDK Platform 35（SDK 许可证由开发者自行接受）。在此目录配置 `ANDROID_HOME` 或用 Android Studio 选择你的 SDK，然后运行：
+[返回首页](../../README.md) · [登记设备](../../docs/self-hosting.md#接入设备)
+
+支持 Android 8.0+。需要 JDK 17、Gradle 8.9、Android SDK Platform 35（SDK 许可证由开发者自行接受）。仓库不含 Gradle Wrapper，请使用本机安装的 Gradle。从仓库根目录进入 `collectors/android/`，配置 `ANDROID_HOME` 或用 Android Studio 选择你的 SDK，然后运行：
 
 ```sh
 gradle :app:assembleDebug
@@ -8,7 +10,7 @@ gradle :app:assembleDebug
 
 生成 `app/build/outputs/apk/debug/app-debug.apk`。Debug 由你的本机调试密钥签署；发布构建由你自行管理签名，不要把密钥放入仓库。应用包名为 `io.github.cike.collector`，不是私人采集器的覆盖更新，也不包含 APK 分发或自动更新功能。
 
-1. 按[自托管文档](../../docs/self-hosting.md)配置服务端，在设置中创建设备。把自己的 HTTPS 地址、设备标识和密钥填入应用。不要把密钥贴入日志、截图或 issue。密钥保存在应用私有存储且禁用备份。
+1. 按[自托管文档](../../docs/self-hosting.md)配置服务端，在「设置 → 设备 → ＋ 添加设备」选择「手机 / 平板」并登记。密钥仅显示一次，不要复用电脑的设备凭据。把自己的 HTTPS 地址、设备标识和密钥填入应用。不要把密钥贴入日志、截图或 issue。密钥保存在应用私有存储且禁用备份。
 2. 点「授权使用情况访问」，在 Android 系统设置允许该应用；然后返回点「保存并开始采集」。推荐允许通知，这样能看到采集正在运行并可从通知停止。应用不会读取通知内容。
 3. 切换一个前台应用，等待约 30 秒。确认采集端显示最近上传成功，并在你自己的此刻网页验证。默认不发图标；若开启选项且服务器允许，只为已观察到、同批上报且未被排除的前台应用附带小 PNG。取不到真实图标时不发送，不读取或上传完整安装列表。
 4. 点「停止采集」可停止；修改配置前请先停止。不会开机自动启动；后台运行和事件可见性取决于系统和设备设置。

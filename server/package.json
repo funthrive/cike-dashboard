@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "init-config": "node init-config.mjs",
     "start": "node src/index.js",
     "test": "node --test"
   },

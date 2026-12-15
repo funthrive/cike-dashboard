@@ -1,63 +1,132 @@
-# 此刻 · Activity Dashboard
-自托管个人活动面板。采集端上报使用情况，网页提供实时状态、历史、家人权限和每日单词/一句话。新安装是空的，不带演示数据、账户或密钥。
+# 此刻 · 自托管指南
+
+[项目首页](../README.md) · [接入设备](#接入设备) · [更新和备份](#更新和备份) · [常见问题](#常见问题) · [English](#english-quick-start)
+
+先让网页显示「使用飞书登录」，再接入一台设备，最后决定向谁分享。新安装没有演示活动、账号或设备。下面的 `moment.example.org` 都要换成你自己的域名。
 
 ## 安装与配置
-1. 在服务器装 Node.js 24 LTS（带 node:sqlite）和 npm。进入项目根目录：
+
+### 1. 下载并构建
+
+需要 Git、Node.js 24（含 `node:sqlite`）和 npm。已下载源码的读者直接从仓库根目录运行后三条命令。
+
 ```sh
+git clone https://github.com/funthrive/cike-dashboard.git
+cd cike-dashboard
 npm --prefix server ci
 npm --prefix web ci
 npm --prefix web run build
 ```
-2. 准备自己的 HTTPS 域名，使用根路径（例如 moment.example.org）。用 Caddy/Nginx 将整个域名原样反代到同机的 127.0.0.1:8787。无需开放后端端口。Caddy 配置示例：
+
+构建完成后应有 `web/dist/index.html`。网页由同一个 Node 服务提供，不需要再启动另一个网页服务器。
+
+### 2. 准备域名和飞书登录
+
+把独立 HTTPS 域名的**整个根路径**反向代理到同机的 `127.0.0.1:8787`，不要把后端端口开放到公网。Caddy 示例：
+
 ```caddy
 moment.example.org {
     reverse_proxy 127.0.0.1:8787
 }
 ```
-   若用 Nginx，请为 SSE 禁止代理缓冲，并将读取超时设为至少 75 秒。
-3. 在自己的飞书开放平台创建应用、启用用户登录，授权读取当前登录用户基础信息并发布应用。把 OAuth 回调设为 https://moment.example.org/auth/callback。准备该应用自己的 App ID、App Secret 和管理员用户的 **应用内 open_id**，不是手机号/邮箱/union_id。可在开放平台用同一个应用获取该账号的 open_id；不要填其他应用的 open_id。应用需对要登录的用户可用。
-4. 用以下命令生成两次不同的随机字符串，一个作 sessionSecret，另一个作设备密钥：
+
+用 Nginx 时，请为实时推送（SSE）关闭代理缓冲，读取超时至少 75 秒。
+
+在自己的飞书开放平台应用中启用用户登录，授权读取当前登录用户的基础信息并发布应用。回调地址填 `https://moment.example.org/auth/callback`。确认管理员能使用这个应用；家人也要在应用可用范围内，企业自建应用可能受组织限制。
+
+### 3. 只在首次安装时生成配置
+
 ```sh
-node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+npm --prefix server run init-config
 ```
-   创建 **server/config.json**，将所有尖括号占位符在本地替换。不要把文件提交进 Git。建议数据目录归服务用户私有；生产备份也应作为私有数据管理。
-```json
-{
-  "port": 8787,
-  "baseUrl": "https://moment.example.org",
-  "sessionSecret": "<第一段随机字符串>",
-  "feishu": { "appId": "<应用 ID>", "appSecret": "<应用 Secret>" },
-  "admins": ["<该应用下的管理员 open_id>"],
-  "dataFile": "data.db",
-  "deviceKeys": {
-    "home-pc": { "name": "家里电脑", "key": "<第二段随机字符串>" }
-  }
+
+这会在本机创建 `server/config.json`，随机生成会话密钥，不把密钥打印到终端。文件已存在时会停止，**不会覆盖**。用文本编辑器填写以下四项，保留其他字段：
+
+| 字段 | 怎么填 |
+| --- | --- |
+| `baseUrl` | `"https://moment.example.org"`，不加路径、参数或回调后缀 |
+| `feishu.appId` | 自己的飞书应用 ID |
+| `feishu.appSecret` | 同一应用的 App Secret，只保存在服务器上 |
+| `admins` | 把 `[]` 改成 `["你的 open_id"]`。必须是管理员在**同一应用**里的 open_id，不能用手机号、邮箱或 union_id |
+
+`sessionSecret` 用于登录会话，不是设备密钥。`deviceKeys` 可以保持 `{}`，后面在网页上登记设备。配置用 UTF-8 保存为合法 JSON，不要加注释或尾逗号。把配置、数据库和备份限制为仅服务账号可读，不要贴到截图、issue 或 Git 里。
+
+### 4. 启动并确认网页
+
+```sh
+npm --prefix server start
+```
+
+保持服务运行，打开你的 HTTPS 域名。未登录时应看到「使用飞书登录」，不应看到设备活动。管理员登录后还没有设备记录是正常的。长期运行时请由自己的服务管理器托管这个进程。
+
+## 接入设备
+
+在「设置 → 设备 → 我的设备」展开「＋ 添加设备」，选择「电脑」或「手机 / 平板」，填写名称并点击「登记设备」。**每台设备单独登记，密钥仅显示这一次。** 将服务器地址、设备标识、设备密钥填入对应采集端，再点「我已保存」。不要把飞书 App Secret 填入采集端。
+
+### Windows
+
+在有交互式桌面的 Windows 电脑上下载同一份源码，安装 Python 3，无需第三方包。打开 PowerShell，进入仓库根目录，运行：
+
+```powershell
+$env:ACTIVITY_URL = Read-Host "最终 HTTPS 地址"
+$env:ACTIVITY_DEVICE_ID = Read-Host "设备标识"
+$secret = Read-Host "设备密钥" -AsSecureString
+$env:ACTIVITY_DEVICE_KEY = [System.Net.NetworkCredential]::new('', $secret).Password
+$env:ACTIVITY_DEVICE_NAME = "我的电脑"
+try { py -3 collectors/windows.py } finally {
+    Remove-Item Env:ACTIVITY_DEVICE_KEY -ErrorAction SilentlyContinue
+    $secret.Dispose()
 }
 ```
-5. 运行 **npm --prefix server start**。浏览器访问你的 HTTPS 域名，使用飞书登录。先看到空状态是正常的。先在飞书侧确认家人的账号能使用已发布的登录应用（企业自建应用可能受所在组织和可用范围限制），再请家人完成登录并申请加入。只有管理员在「设置 → 家人」审批且开启相应查看范围后，家人才能看到对应内容。开启前留意应用活动本身也可能属于隐私信息。「设置 → 今日分享」可发布或清空一句话，并选是否使用上下文选词。
-6. Windows 用户可使用本仓库的基础采集端（Python 3、无需第三方包）。在自己的普通用户 PowerShell 里设置下列变量后运行：
-```powershell
-$env:ACTIVITY_URL = "https://moment.example.org"
-$env:ACTIVITY_DEVICE_ID = "home-pc"
-$env:ACTIVITY_DEVICE_KEY = "<第二段随机字符串>"
-$env:ACTIVITY_DEVICE_NAME = "家里电脑"
-py -3 collectors/windows.py
-```
-   直接填写最终的 HTTPS 地址，采集端不会跟随域名跳转。在交互式 Windows 桌面切换应用，几秒后查看网页。脚本只读取前台进程的文件名和距上次键鼠输入的时间，不上传路径、窗口标题、截图、坐标或按键。默认还会从当前前台程序的本机资源读取应用图标（优先用较清晰的资源），随采集只传给你配置的服务器，遵守隐身和排除名单。不需要图标可设置 `$env:ACTIVITY_APP_ICONS = "0"`，普通采集不受影响；无可读图标的程序显示首字。关闭终端即停止采集。这个基础采集端不识别媒体播放或远控来源，不含安装包/自动更新；不想把密钥留在 PowerShell 历史里，可在本地用 Read-Host -MaskInput（PowerShell 7.2+）输入。
-7. Android 用户可[自行构建 Android 采集端](../collectors/android/README.md)，填写自己的最终 HTTPS 地址和设备凭据，授权使用情况访问后手动启动。图标可在 App 设置中启用。公开版本目前只采集前台和系统可观测的交互；不识别持续媒体播放、录制或远控归属，不读取通知与位置。
-8. 其他平台可编写自己的采集器。POST 请求传 JSON，附带 X-Device-Id 与 X-Device-Key。/api/ingest/sample 接受 type（pc 或 android）、name 和 samples（元素含 ts、app）；/api/ingest/heartbeat 接受 type、name、ts、lastInputMsAgo、screenOn。时间用 Unix 毫秒。不要上传未经允许的数据。此公开源码版不分发已构建的 Android 安装包、第三方应用图标素材或原有的安装包更新渠道。
 
-天气未配置时不发供应商请求。高德、和风或 OpenWeather 的集成只供有意开启的部署自行配置：由服务环境的 CREDENTIALS_DIRECTORY 指向仅服务用户可读的目录，使用同名文件 qweather（JSON：host、key）、amap（JSON：key、testUntil Unix 毫秒，用于限时备用）或 openweather（纯文本密钥）。开启真实天气前，应理解天气服务可能接收用于查询的位置信息。地图默认不请求任何瓦片；含位置的外部地图链接只有点击后才把位置交给供应商。项目不包含 AI 用量采集器或遥测快照。
+如果没有 `py` 启动器，用 `python collectors/windows.py` 替换上面的运行命令。输入密钥时不会显示明文。使用最终地址，脚本不跟随重定向。切换一个应用并操作几秒，再查看网页；按 Ctrl+C 停止。
+
+[Windows 脚本](../collectors/windows.py)上报前台程序文件名和距上次输入的时长，不上传路径、标题、截图、坐标或按键。默认从当前前台程序的本机资源提取图标，只发给你的服务器；可以在启动前设置 `$env:ACTIVITY_APP_ICONS = "0"` 关闭图标上报。无可读图标时网页显示首字。
+
+### Android
+
+需要 Android 8.0+。按 [Android 构建与安装说明](../collectors/android/README.md)自行构建采集器。填写设备凭据，授权使用情况访问，返回点「保存并开始采集」。切换一个应用，约 30 秒后检查上传状态和网页。默认不发图标，可在 App 内开启。
+
+两种采集端都不识别持续媒体播放或远控归属，不提供自动更新。Android 版只使用系统可观测的前台与交互信息，不采集位置或通知内容。
+
+## 给家人开放
+
+家人用自己的飞书账号登录后，管理员到「设置 → 家人 → 家人管理」审批申请。在「家人查看范围」检查实时状态和历史，保存后可用「预览视角」确认对方实际能看什么。审批和可见范围是两件事。AI 用量按人授权；仓库不附 AI 用量采集器或真实数据。
+
+「设置 → 状态 → 今日分享」可以发布或撤下一句话。留空不会影响每日单词。
+
+## 更新和备份
+
+1. 停止服务，私下备份 `server/config.json` 和 `dataFile` 指向的数据库（默认 `server/data.db`），包括仍存在的 SQLite 伴随文件。保留原会话密钥；网页登记的设备信息在数据库中。
+2. 在无本地源码改动的 Git 检出中运行 `git pull --ff-only`，重新执行上面的两条 `ci` 和一条 `build`。**更新不需要运行 `init-config`。**
+3. 重启服务，再检查登录、设备上报和家人实际可见范围。采集器独立更新；Android 覆盖安装需要原签名。
+
+## 常见问题
+
+| 现象 | 先检查 |
+| --- | --- |
+| 域名能打开但首页 404 | 确认 `web/dist/index.html` 已生成，再重启服务。代理应转发整站，不只是 `/api/`。 |
+| 登录后没有管理员设置 | 核对应用的可用范围、回调地址，以及 `admins` 中的 open_id 是不是来自同一应用。 |
+| 设备一直「从未连接」 | 核对最终 HTTPS 地址、标识和设备密钥。丢失密钥时停用旧登记，再为这台设备重新登记。 |
+| 已有活动但没有天气 | 两个内置采集端都不提供位置。天气需要独立的位置来源和供应商凭据，不会自动选一个默认城市。 |
+
+## 可选集成
+
+**自定义采集端。** 向自己的服务发送 JSON POST，附上 `X-Device-Id` 和 `X-Device-Key`。`/api/ingest/sample` 接受 `type`（`pc` 或 `android`）、`name`、`samples`（元素含 `ts` 和 `app`）；`/api/ingest/heartbeat` 接受 `type`、`name`、`ts`、`lastInputMsAgo`、`screenOn`。时间戳用 Unix 毫秒。仅采集已授权的数据，参考[服务端接收逻辑](../server/src/ingest.js)。
+
+**天气。** 默认不请求供应商。若有获准使用的位置来源，把服务环境变量 `CREDENTIALS_DIRECTORY` 指向服务账号的私有目录。按需配置文件 `qweather`（JSON：`host`、`key`）、`amap`（JSON：`key`、`testUntil`，Unix 毫秒，限时备用）或 `openweather`（纯文本密钥）。天气服务可能接收查询位置。地图默认不加载外部瓦片，点击外部地图链接时才把位置交给地图供应商。
 
 ## English quick start
-1. Install Node.js 24 and npm. Run the two npm ci commands and the web build above.
-2. Put an HTTPS reverse proxy in front of 127.0.0.1:8787. Serve this site at its own hostname root. Do not expose the upstream port.
-3. Create your own Feishu login app and set its callback URL to /auth/callback on your hostname. Obtain the admin’s open_id for that same app. A family account must first be able to sign in to the published Feishu app; enterprise apps may restrict which organizations and users have access. After sign-in, the dashboard owner approves the request and grants viewing scopes separately.
-4. Generate a unique session secret and device key; create your private server/config.json following the example above. Keep config, credentials, and SQLite backups private. Run npm --prefix server start and sign in.
-5. To collect data, run collectors/windows.py with Python 3 on an interactive Windows desktop, using your final HTTPS origin, device ID and key. The collector does not follow redirects. App icons are extracted from the current foreground executable on the device and sent only to your instance. Set ACTIVITY_APP_ICONS=0 to disable icons without disabling activity tracking. See the JSON endpoints above for a custom collector. The dashboard has no bundled user data.
-6. For Android, [build the self-hosted collector](../collectors/android/README.md), enter your final HTTPS endpoint and device credentials, and grant Usage Access before starting collection. Icon reporting is optional; activity uses observable foreground and interaction events, not continuous media playback or remote-control attribution.
 
-Tests: **npm --prefix server test** and **npm --prefix web test**.
+1. Install Git, Node.js 24 and npm. Clone the project and run the [install and build commands](#1-下载并构建). Serve a dedicated HTTPS origin through a reverse proxy to `127.0.0.1:8787`. Forward the whole site; disable buffering for SSE.
+2. Publish your own Feishu login app with a callback at `https://your-host/auth/callback`. Ensure everyone who needs to sign in has access to that app.
+3. From the repository root run `npm --prefix server run init-config` **once**. In the generated private `server/config.json` set `baseUrl`, `feishu.appId`, `feishu.appSecret` and `admins` (an array of admin open_ids from this exact app). Keep the generated session secret; do not use it on devices. Existing config is never overwritten.
+4. Run `npm --prefix server start`. Open your domain and sign in. No activity is bundled. Under Settings → Devices (设置 → 设备) create one registration per device. Save its ID and one-time key privately.
+5. Run the [Windows PowerShell commands](#windows) with Python 3, or [build the Android collector](../collectors/android/README.md) and grant Usage Access. Use the final HTTPS origin. Windows icons are on by default; Android icons are optional. Neither collector attributes media playback or remote control.
+6. Approve family requests and grant viewing scopes separately. Before updating, stop the service and privately back up config and SQLite files. Pull the changes, reinstall, rebuild and restart without reinitializing.
+
+Tests: `npm --prefix server test` and `npm --prefix web test`. On Windows, run `py -3 -m unittest discover -s collectors` for collector checks.
 
 ## Rights / 第三方声明
+
 No project license is declared in this snapshot. Public source visibility does not itself grant reuse rights. npm dependencies are installed separately from the locked registry versions and retain the licenses, copyright notices and permissions distributed by their authors. Leaflet (BSD-2-Clause) and React (MIT) are not vendored here. Optional weather providers retain their own terms and attribution. No third-party app logos or personal imagery are bundled.
