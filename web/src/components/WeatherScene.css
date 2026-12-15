@@ -50,13 +50,14 @@
 .scenery-weather-rain.weather-heavy .rain-field-0 { --rain-duration: 1.31s; }
 .scenery-weather-rain.weather-heavy .rain-field-1 { --rain-duration: 1.43s; }
 .scenery-weather-snowfall {
-  animation: scenery-weather-snowfall 4.8s linear infinite;
+  animation: scenery-weather-snowfall 9.6s linear infinite;
 }
 .scenery-weather-snow.weather-heavy .scenery-weather-snowfall {
-  animation-duration: 3.8s;
+  animation-duration: 7.6s;
 }
 .scenery-weather-snowfall.weather-second {
   animation-delay: -1.75s;
+  animation-duration: 10.2s;
 }
 @keyframes scenery-weather-cloud {
   to { transform: translateX(19px); }
@@ -65,8 +66,9 @@
   to { transform: translate(var(--rain-x), var(--rain-y)); }
 }
 @keyframes scenery-weather-snowfall {
-  45% { transform: translate(5px, 22px); }
-  100% { transform: translate(-3px, 48px); }
+  25% { transform: translate(5px, 24px); }
+  75% { transform: translate(-5px, 72px); }
+  100% { transform: translate(0, 96px); }
 }
 
 /* Credits are separate from the status artwork and never increase its height. */

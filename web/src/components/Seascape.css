@@ -10,11 +10,12 @@
 .scenery-tone-stops stop { transition: stop-color .68s ease-out; }
 .scenery-tone-fill { transition: fill .68s ease-out; }
 .scenery-sun { transition: opacity .68s ease-out; }
+.scenery-water { transition: opacity .55s ease-out; }
 .scenery-current-one {
-  animation: scenery-current var(--scene-wave-one, 7s) ease-in-out infinite alternate;
+  animation: scenery-current 7s ease-in-out infinite alternate;
 }
 .scenery-current-two {
-  animation: scenery-current var(--scene-wave-two, 5.4s) -3.2s ease-in-out infinite alternate-reverse;
+  animation: scenery-current 5.4s -3.2s ease-in-out infinite alternate-reverse;
 }
 .scenery-glint {
   animation: scenery-glint 4.8s ease-in-out infinite alternate;
@@ -84,4 +85,114 @@
 @media (prefers-reduced-motion: reduce) {
   .scenery * { animation: none !important; transition: none !important; }
   .hero.cover { transition: none; }
+}
+
+/* The near shore and the quote occupy distinct planes. No blur, compositor
+   surface per wave, tracking script, or asset download is needed. */
+.dashboard .hero {
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 244px;
+  background: var(--cape);
+  box-shadow: inset 0 1px 1px #ffffff17, 0 10px 22px -13px #14295780;
+}
+.dashboard .hero .scenery { width: 100%; max-height: 334px; bottom: auto; }
+.dashboard .hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: linear-gradient(90deg,#08193747,transparent 72%);
+  border: 1px solid #e5efff16;
+  border-radius: inherit;
+}
+.dashboard .hero.hero-has-share { min-height: 270px; }
+.dashboard .hero-has-share .scenery {
+  max-height: 258px;
+  mask-image: linear-gradient(to bottom, black 80%, transparent);
+}
+.dashboard .hero-has-share .hero-copy { min-height: 174px; }
+.dashboard .hero-has-share::after {
+  background: linear-gradient(0deg,#081933da 0%,#09193184 13%,transparent 29%),
+              linear-gradient(90deg,#08193461,transparent 77%);
+}
+.dashboard .hero-copy {
+  max-width: 60%;
+  flex-grow: 1;
+  min-width: 0;
+  text-shadow: 0 1px 5px #0b193957;
+}
+.dashboard .hero-source { max-width: 100%; line-height: 1.5; }
+.dashboard .hero-source > svg { flex-shrink: 0; }
+.dashboard .hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  background: #19304f9c;
+}
+.dashboard .hero-pill i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--pill-signal, #b9cce2);
+}
+.dashboard .hero-pill[data-tone='active'] { --pill-signal: #b3eadd; }
+.dashboard .hero-pill[data-tone='playback'] { --pill-signal: #c2ddff; }
+.dashboard .hero-pill[data-tone='unknown'] { --pill-signal: #f6d69a; }
+.dashboard .hero-foot { font-variant-numeric: tabular-nums; }
+.dashboard .hero-title {
+  line-height: 1.55;
+  min-height: 1.55em;
+  color: #edf4ff;
+}
+.dashboard .hero h2 { margin: 16px 0 3px; }
+.dashboard .hero-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  padding-top: 13px;
+  gap: 6px 13px;
+  margin-top: auto;
+  width: 100%;
+}
+.dashboard .hero-foot { margin: 0; padding: 0; gap: 5px; color: #eef4ff; }
+.dashboard .hero-weather-slot {
+  margin: 0;
+  flex: 1 1 7em;
+  min-width: 0;
+  max-width: 100%;
+}
+.dashboard .hero-weather-reading {
+  background: #10204066;
+  padding: 2px 9px;
+  border: 1px solid #e5efff24;
+}
+.dashboard .hero-pending {
+  background: linear-gradient(120deg,#193458,#374e72 68%,#48678c);
+  justify-content: center;
+  color: #edf4ff;
+}
+@media(max-width:780px) {
+  .dashboard .hero { min-height: 224px; padding-block: 21px; }
+  .dashboard .hero.hero-has-share { min-height: 256px; padding-bottom: 16px; }
+  .dashboard .hero-copy { max-width: 65%; }
+  .dashboard .hero-has-share .scenery { max-height: 237px; }
+  .dashboard .hero-has-share .hero-copy { min-height: 164px; }
+  .dashboard .hero-meta { flex-direction: column; align-items: flex-start; gap: 5px; padding-top: 12px; }
+  .dashboard .hero-weather-slot { flex: 0 0 24px; width: 100%; }
+  .dashboard .hero-weather-reading { padding-left: 0; border: 0; background: none; text-shadow: 0 1px 4px #142343; }
+  .dashboard .hero-has-share::after {
+    background: linear-gradient(0deg,#071930ed 0%,#0c1a349c 13%,transparent 28%),
+                linear-gradient(90deg,#081836ac, #0a193c73 36%, transparent 76%);
+  }
+  .dashboard .hero:not(.hero-has-share)::after {
+    background: linear-gradient(90deg,#081836ac,#0a193c73 36%,transparent 75%);
+  }
+}
+@media(max-width:359px) {
+  .dashboard .hero h2 { font-size: 22px; gap: 7px; }
+  .dashboard .hero-copy { max-width: 63%; }
 }

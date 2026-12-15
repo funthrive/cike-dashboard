@@ -1,6 +1,7 @@
 import { uiLanguage } from './locale.ts';
 
 const english: Record<string,string> = {
+  "刚刚打开": "Just opened",
   "请求无效": "Invalid request",
   "仅本人可编辑": "Only the owner can edit this",
   "单词设置无效": "Invalid word settings",

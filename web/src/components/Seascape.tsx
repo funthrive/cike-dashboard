@@ -1,4 +1,4 @@
-import { memo, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { memo, useEffect, useId, useRef, useState } from 'react';
 import { CALM_WEATHER, sceneTone, type SceneWeather } from './sceneWeather';
 import { WeatherSceneLayers } from './WeatherScene';
 import { sceneAt, moonLightPath, type DaylightWindow } from './sceneTime';
@@ -76,7 +76,7 @@ export const Seascape = memo(function Seascape({
 }) {
   const uid = useId();
   const ids = Object.fromEntries(
-    ['sky', 'sea', 'shade', 'sun-glow', 'moon-glow', 'moon-face', 'water-clip'].map((key) => [key, uid + key]),
+    ['sky', 'sea', 'shade', 'sun-glow', 'moon-glow', 'moon-face', 'water-clip', 'distance', 'reef', 'beacon', 'channel', 'sail', 'sky-lit'].map((key) => [key, uid + key]),
   );
   const use = (key: string) => `url(#${ids[key]})`;
   const svg = useRef<SVGSVGElement>(null);
@@ -110,17 +110,17 @@ export const Seascape = memo(function Seascape({
   const tone = sceneTone(weather);
   const { palette, sun, moon, daylight, night, gold, sunColor, farLand, nearLand, shore, foreground } = sceneAt(now ?? localClock, daylightWindow, tone);
   const sunlight = tone === 'sunlit' ? 1 : tone === 'muted' ? .64 : .42;
-  const moonColor = '#e9efff';
+  const moonColor = '#edf2ff';
+  const light = sun.opacity >= moon.opacity ? sunColor : moonColor;
+  const lightX = sun.opacity >= moon.opacity ? sun.x : moon.x;
+  const lightStrength = Math.max(sun.opacity * sunlight, moon.opacity * moon.glow);
   const litMoon = moonLightPath(20, moon.illuminated, moon.waxing);
   return (
     <svg
       ref={svg}
       data-tone={tone}
       className={'seascape scenery' + (running ? '' : ' scenery-paused')}
-      style={weather.waveSpeed !== 1 ? {
-        '--scene-wave-one': (7 / weather.waveSpeed).toFixed(2) + 's',
-        '--scene-wave-two': (5.4 / weather.waveSpeed).toFixed(2) + 's',
-      } as CSSProperties : undefined}
+
       viewBox="0 0 660 280"
       preserveAspectRatio="xMaxYMid slice"
       aria-hidden="true"
@@ -155,6 +155,33 @@ export const Seascape = memo(function Seascape({
           <stop offset="1" stopColor={moonColor} stopOpacity="0" />
         </radialGradient>
         <clipPath id={ids['moon-face']}><path d={litMoon} /></clipPath>
+        <radialGradient id={ids.distance}>
+          <stop stopColor={light} stopOpacity={.18 + gold * .32} />
+          <stop offset="1" stopColor={light} stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={ids['sky-lit']}>
+          <stop stopColor={light} stopOpacity={.18 + gold * .18} />
+          <stop offset="1" stopColor={light} stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id={ids.channel} x2="0%" y2="100%">
+          <stop stopColor={light} stopOpacity={.23 + gold * .26} />
+          <stop offset="1" stopColor={light} stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id={ids.reef} x1="10%" y1="0%" x2="48%" y2="100%">
+          <stop stopColor={nearLand} />
+          <stop offset=".56" stopColor={shore} />
+          <stop offset="1" stopColor={foreground} />
+        </linearGradient>
+        <linearGradient id={ids.sail} x1="0%" x2="100%" y2="18%">
+          <stop stopColor="#a4bdd9" />
+          <stop offset=".64" stopColor="#fff5d5" />
+          <stop offset="1" stopColor="#fffbf3" />
+        </linearGradient>
+        <radialGradient id={ids.beacon}>
+          <stop stopColor="#fff9ce" />
+          <stop offset=".22" stopColor="#ffcd73" stopOpacity=".62" />
+          <stop offset="1" stopColor="#ffb968" stopOpacity="0" />
+        </radialGradient>
         <clipPath id={ids['water-clip']}><path d="M0 174H660V280H0Z" /></clipPath>
       </defs>
       <path fill={use('sky')} d="M0 0H660V280H0Z" />
@@ -176,6 +203,7 @@ export const Seascape = memo(function Seascape({
             ))}
           </g>
           <circle r={23 + gold * 5} fill={sunColor} />
+          {gold > 0 && <circle r={22 + gold * 5} fill="#fff9da" opacity={gold * .94} />}
         </g>
       )}
       {moon.opacity > 0 && (
@@ -195,17 +223,32 @@ export const Seascape = memo(function Seascape({
       {daylight > 0 && <g className="scenery-birds" stroke="#243d5c" fill="none" strokeWidth="1.6" strokeLinecap="round" opacity={daylight * .9}>
         <path d="M452 94q6-3 11 3 3-7 11-7M476 79q4-1 8 2 2-5 8-5M491 103q3-1 6 1 1-3 5-3" />
       </g>}
-      <g className="scenery-tone-fill" fill={farLand}>
-        <path d="M120 155 291 91l85 40 34-9 31 18 30 7 44 28H0Z" />
-        <path d="M660 116 640 135 620 148 599 163 577 174 660 181Z" />
+      {/* Distant ridges are pale; closer faces turn away from the light.
+          Share the same palette as the sea instead of compositing a bitmap. */}
+      <ellipse cx={lightX} cy="159" rx="209" ry="101" fill={use('sky-lit')} opacity={lightStrength} />
+      <g className="scenery-tone-fill" fill={farLand} opacity=".84">
+        <path d="M0 156 226 117 302 94 331 112 355 107 386 131 411 123 434 139 452 137 480 151 500 155 523 168 553 174H0Z" />
+        <path d="M554 174 579 163 596 147 608 143 634 120 642 121 660 102V177Z" />
       </g>
-      <path className="scenery-tone-fill" d="m160 159 137-46 46 13 35 19 36 4 44 17 46 11H120Z" fill={nearLand} />
-      <path className="scenery-tone-fill" d="M573 180q33-12 49-22t38-22v46Z" fill={nearLand} />
+      <g fill={light} opacity=".12">
+        <path d="M355 107 386 131 371 127 368 133ZM411 123 434 139 453 147 426 143Z" />
+        <path d="M579 163 596 147 608 143 604 151 611 148 634 120 619 144Z" />
+      </g>
+      <g className="scenery-tone-fill" fill={nearLand}>
+        <path d="M0 180 227 149 296 115 326 134 345 130 373 151 392 147 419 158 434 155 476 167 512 176H0Z" />
+        <path d="M560 174 592 167 618 152 638 148 660 124V180Z" />
+      </g>
+      <ellipse cx={lightX} cy="174" rx="205" ry="34" fill={use('distance')} opacity={lightStrength} />
       <path className="scenery-tone-fill" fill={palette.depths} d="M0 174H660V280H0Z" />
       <path fill={use('sea')} d="M0 174H660V280H0Z" />
       <g clipPath={use('water-clip')}>
+        <path transform={'translate(' + lightX + ' 0)'} fill={use('channel')} opacity={lightStrength}
+          d="M-10 174H9L3 178 17 181 11 184 24 188 8 194 32 199 19 204 44 218 24 223 61 239 49 251 85 280H-89L-41 251-62 242-29 226-50 218-23 207-38 201-11 195-28 190-7 186-17 182-4 178Z"/>
         <path d="M311 174h367" stroke={sunColor} strokeOpacity={.15 + gold * .38 + daylight * .12} />
-        <g className="scenery-water" fill="none" strokeLinecap="round" stroke="#e1f0ff" opacity={.27 + daylight * .09}>
+        {/* Let stronger weather raise ripple contrast without retiming an
+            in-flight animation or jumping to another phase of the swell. */}
+        <g className="scenery-water" fill="none" strokeLinecap="round" stroke="#e1f0ff"
+          opacity={.27 + daylight * .09 + Math.min(.1, Math.max(-.06, (weather.waveSpeed - 1) * .12))}>
           <WaterPaths />
         </g>
         {[
@@ -217,17 +260,43 @@ export const Seascape = memo(function Seascape({
           </g>
         ))}
       </g>
-      <path className="scenery-tone-fill" fill={shore} d="M0 102 224 99 323 151 364 152 400 168 451 178 472 188 352 195 0 197ZM660 162l-36 7-23 15-46 10 105 3Z" />
-      <path className="scenery-tone-fill" fill={foreground} d="m0 163 274 4 48 13 56 32 56 7 27 8-125 5L0 273ZM660 220l-31 9-22 13-33 6-60 32h146Z" />
-      <g transform="translate(489 209)">
-        <path className="scenery-wake" d="M-23 7q12-2 25 0m-13 5q17-2 35-1" fill="none" stroke="#e3edf6" strokeOpacity=".58" />
+      {/* Two near headlands cast their reflections across the channel. */}
+      <path className="scenery-tone-fill" fill={shore} opacity=".38"
+        d="M185 180H463L439 188 463 190 414 197 462 202 363 216H185ZM660 182 565 188 599 194 586 197 660 202Z" />
+      <path fill={use('reef')} d="M0 95 230 107 302 147 336 147 354 160 386 166 408 179 463 187 414 191 300 197H0ZM660 149 638 156 615 161 604 170 581 174 562 187 660 188Z" />
+      <path fill={light} opacity=".15" d="M336 147 354 160 386 166 408 179 385 174 356 172ZM562 187 581 174 604 170 615 161 611 174 588 179Z" />
+      <path d="M362 173q19 6 45 9m169 0q13-5 25-8" fill="none" stroke={light}
+        strokeWidth=".9" strokeLinecap="round" opacity={.24 + daylight * .13} />
+      <g className="scenery-lighthouse" transform="translate(619 163)">
+        <path fill={foreground} d="M-14 0l5-5 12-1 9 3 5 3Z" />
+        <path fill="#e5eefa" d="M-5-1l2-21h6L5-1Z" />
+        <path fill="#60738f" d="M1-21h2L5-1H0Z" />
+        <path fill="#c26d52" d="M-4-9l.5-6h7L4-9Z" />
+        <path fill="#283c5c" d="M-5-22H5v2H-5Zm1 0v-6h8v6Zm-2-6 6-5 6 5Z" />
+        <path fill="#fff0ac" d="M-2.6-27h5v4h-5Z" />
+        <circle cy="-25" r="16" fill={use('beacon')} opacity={.2 + .8 * night}/>
+        <path fill="#ffde91" d="M-1.5-6h2v3h-2Z" />
+      </g>
+      <g fill="#ffdf9d" opacity={night * .86}>
+        <path d="M595 170h3v1h-3Zm6-3h2v2h-2Zm31-12h3v2h-3Zm4-2h2v2h-2ZM428 181h3v1h-3Z" />
+        <path d="M614 191h8m-5 3h3m-7 4h12m-9 3h3m-8 4h14" fill="none" stroke="#ffdb94" strokeLinecap="round" opacity=".72" />
+      </g>
+      <g className="scenery-boat" transform="translate(540 198)">
+        <path d="M-5 9 22 10 18 13H0Zm9 6h12l-5 7Z" fill={foreground} opacity=".4" />
+        <path className="scenery-wake" d="M-29 6q15-2 29 0m-10 5q17-2 35-1M3 15h16" fill="none" stroke="#e3edf6" strokeOpacity=".72" />
         <g className="scenery-sail">
-          <path fill="#fffbdf" d="m0 0 11-22V0Zm13-18L20 0h-7Z" />
-          <path d="M-4 2h29l-6 4H2Z" fill="#143847" />
-          <path d="M11-24V2" stroke="#27486a" />
+          <path d="M-3 0Q5-9 12-26V0Z" fill={use('sail')} />
+          <path d="M12-26 9-2-3 0Z" fill="#cedaf0" opacity=".6"/>
+          <path d="M14-21Q20-14 23 0H14Z" fill="#ffeaad" />
+          <path d="M-6 2H29L22 7H1Z" fill="#10253b" />
+          <path d="M-6 2H29L22 4H0Z" fill="#daa973" />
+          <path d="M12-28V2" stroke="#374865" />
         </g>
       </g>
-      <path className="scenery-tone-fill" fill={foreground} d="M0 205q220-35 289 26l46 14 18 12 60 10 47 13H0ZM660 246l-47 18-22-2-49 18h118Z" />
+      <path fill={use('reef')} d="M0 154 266 158 328 193 351 194 381 208 422 219 451 225 358 236 0 263ZM660 214l-26 6-23 15-26 6-25 14-46 25h146Z" />
+      <path fill={light} opacity=".12" d="M328 193 351 194 381 208 422 219 451 225 397 219 376 214ZM560 255l25-14 26-6 23-15-5 14-29 9Z" />
+      <path className="scenery-tone-fill" fill={foreground} d="M0 207 231 184 306 225 345 229 369 247 408 251 467 280H0ZM660 232l-19 6-26 19-22-1-62 24h129Z" />
+      <path fill="#0a1736" opacity=".52" d="M660 280h-97l33-15 14 2 20-12 15-3 15-11ZM270 280V225l57 14 25 17 38 5 40 19Z" />
       {previousWeather && (
         <g className="weather-fade-out" key={'weather-' + (weatherChange - 1)}>
           <WeatherSceneLayers weather={previousWeather} id={uid + '-weather-' + (weatherChange - 1)} daylight={daylight} />

@@ -23,12 +23,16 @@ const rain = [
     }).join('')
   ).join(''),
 }));
-const snow = [24, 39].map((count, layer) =>
-  Array.from({ length: count }, (_, i) => {
-    const x = 212 + (i * 109 + 53 * layer) % 444;
-    const y = -47 + (i * 127 + 35 * layer) % 337;
-    return `M${x} ${y}h.12`;
-  }).join('')
+// Each layer is one periodic field. Overscan and a complete sway cycle keep
+// every in-frame flake in the same place either side of the loop boundary.
+const snow = [11, 16].map((count, layer) =>
+  Array.from({ length: 6 }, (_, tile) =>
+    Array.from({ length: count }, (_, i) => {
+      const x = 148 + (i * 127 + i * i * 17 + 53 * layer) % 520;
+      const y = (i * 41 + 13 * layer + i * i * 7) % 96 + (tile - 2) * 96;
+      return 'M' + x + ' ' + y + 'h.12';
+    }).join('')
+  ).join('')
 );
 
 export const WeatherSceneLayers = memo(function WeatherSceneLayers({

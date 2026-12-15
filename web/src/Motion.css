@@ -118,194 +118,12 @@ button:enabled:active,
 .pick:enabled:active {
   transform: scale(0.93);
 }
-.switcher button[aria-pressed='true'] {
-  animation: switch-in 0.25s var(--spring);
-}
-.toggle-line input::after {
-  transition: transform 0.28s var(--spring);
-}
-.topbar nav a.active svg,
-.settings-menu button[aria-pressed='true'] svg {
-  animation: tap-icon 0.36s var(--spring);
-}
-.page-heading,
-.intro,
-.account-menu,
-.save-bar,
-.hero h2,
-.hero-title,
-.hero-foot,
-.daily-main > .details,
-.model-breakdown,
-.track-card,
-.setting-block,
-.sign-in,
-.dashboard .card,
-.dashboard .hero,
-.token-total,
-.trend,
-.token-details,
-.model-list {
-  animation: rise 0.36s var(--ease) backwards;
-}
-.dashboard .overview,
-.settings-body .setting-block:nth-child(2),
-.trend {
-  animation-delay: 0.045s;
-}
-.dashboard .ranking,
-.settings-body .setting-block:nth-child(3),
-.model-list,
-.dashboard .loc-card {
-  animation-delay: 0.085s;
-}
+/* Paint data at full contrast. Move the selection rail on navigation, not
+   every title, number, row and chart when a page mounts or a device changes. */
+.toggle-line input::after { transition: transform .24s var(--ease); }
 .account-menu.card {
   transform-origin: top right;
-  animation: pop-in 0.23s var(--spring);
-}
-.hours-bars > * > span,
-.trend-bars button i {
-  transform-origin: bottom;
-  animation: bar-rise 0.55s var(--ease) backwards;
-}
-.rank-content .bar i,
-.day-list .bar i,
-.week .bar i {
-  transform-origin: left;
-  animation: line-grow 0.45s var(--ease) backwards;
-}
-.day-list button,
-.device-row,
-.detail-row,
-.rank-wrap,
-.picker-list .picker-item {
-  animation: rise-min 0.26s var(--ease) backwards;
-}
-.day-list button:nth-child(2),
-.device-row:nth-child(3),
-.rank-wrap:nth-child(3) {
-  animation-delay: 35ms;
-}
-.day-list button:nth-child(3),
-.device-row:nth-child(4),
-.rank-wrap:nth-child(4) {
-  animation-delay: 70ms;
-}
-.picker-list .picker-item {
-  animation-duration: 0.14s;
-}
-.hero-title,
-.hero-foot {
-  animation-duration: 0.28s;
-}
-.seascape .sail {
-  transform-box: fill-box;
-  transform-origin: 50% 90%;
-  animation: drift 6.8s ease-in-out infinite alternate;
-}
-.seascape .sun-halo {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: halo 8s ease-in-out infinite alternate;
-}
-.seascape .sea-birds {
-  animation: birds 11s ease-in-out infinite alternate;
-}
-.seascape .reflection {
-  animation: ripple 4s ease-in-out infinite alternate;
-}
-.live-dot:not(.bad) {
-  position: relative;
-}
-.live-dot:not(.bad)::after {
-  content: '';
-  position: absolute;
-  inset: -3px;
-  border: 1px solid var(--dot);
-  border-radius: 50%;
-  animation: signal 3.3s ease-out infinite;
-}
-@keyframes signal {
-  0% {
-    transform: scale(0.5);
-    opacity: 0.56;
-  }
-  55%,
-  100% {
-    transform: scale(1.6);
-    opacity: 0;
-  }
-}
-@keyframes drift {
-  0%,
-  100% {
-    transform: translate(-4px, 1px) rotate(-2deg);
-  }
-  25% {
-    transform: translate(0, -1px) rotate(3deg);
-  }
-  50% {
-    transform: translate(5px, 0.5px) rotate(-1deg);
-  }
-  75% {
-    transform: translate(2px, -1px) rotate(2deg);
-  }
-}
-@keyframes birds {
-  to {
-    transform: translate(14px, -7px);
-  }
-}
-@keyframes ripple {
-  to {
-    transform: translateX(6px);
-  }
-}
-@keyframes halo {
-  from {
-    transform: scale(0.94);
-    opacity: 0.82;
-  }
-  to {
-    transform: scale(1.08);
-    opacity: 1;
-  }
-}
-@keyframes tap-icon {
-  from {
-    transform: scale(0.81) translateY(2px);
-  }
-  50% {
-    transform: scale(1.1) translateY(-1px);
-  }
-}
-@keyframes switch-in {
-  from {
-    transform: scale(0.91);
-  }
-}
-@keyframes bar-rise {
-  from {
-    transform: scaleY(0.03);
-    opacity: 0.28;
-  }
-}
-@keyframes line-grow {
-  from {
-    transform: scaleX(0.06);
-  }
-}
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(9px);
-  }
-}
-@keyframes rise-min {
-  from {
-    opacity: 0.42;
-    transform: translateY(3px);
-  }
+  animation: pop-in .15s var(--ease);
 }
 @keyframes pop-in {
   from {
@@ -461,12 +279,11 @@ button:enabled:active,
     box-shadow: 0 4px 24px #041e2017;
   }
 
-  body:has(input:focus:not([type='checkbox'])) nav {
+  /* A blur between pointerdown and click must not move the save button.
+     Keep both bars in their normal slots while editing settings. */
+  body:not(:has(.settings-body)):has(input:focus:not([type='checkbox'])) nav {
     transform: translateY(130%);
     visibility: hidden;
-  }
-  body:has(input:focus:not([type='checkbox'])) .settings-body .save-bar {
-    bottom: 8px;
   }
 }
 @media (min-width: 400px) and (max-width: 490px) {

@@ -1,7 +1,7 @@
 import { copy } from './../translations';
 import { Nearby } from '../components/Nearby';
 import { AppIcon } from '../components/AppIcon';
-import { lazy, startTransition, Suspense, useEffect, useLayoutEffect, useState, type CSSProperties } from 'react';
+import { lazy, startTransition, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ago, api, ApiError, errorText, fmtClock, fmtDay, fmtDur, midnight, todayStr } from '../api';
 import { Icon } from '../components/Icon';
 import { Seascape } from '../components/Seascape';
@@ -128,9 +128,43 @@ function Hero({
   previousWeather: SceneWeather | null; weatherChange: number; solar: SolarInstants | null;
 }) {
   const p = cur.primary;
+  const heading = useRef<HTMLHeadingElement>(null);
+  const pill = useRef<HTMLSpanElement>(null);
+  const supporting = useRef<HTMLDivElement>(null);
+  const previousMotion = useRef<{ app: string | null; signal: string | null } | null>(null);
+  const live = !cur.stealth && !stale && cur.status !== 'away';
+  const liveApp = live && p?.app ? p.id + '/' + p.app : null;
+  const signal = live && p ? p.id + '/' + p.state : null;
+  const pillTone = stale ? 'stale' : cur.stealth ? 'hidden' : p?.state;
+  useLayoutEffect(() => {
+    const previous = previousMotion.current;
+    previousMotion.current = { app: liveApp, signal };
+    // No entrance, resync, or concealment animation. Animate the changed
+    // element only, without retaining any previous private caption.
+    if (!previous?.signal || !signal) return;
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (preference.matches) return;
+    const frames = [{ opacity: .78, transform: 'translateY(2px)' }, { opacity: 1, transform: 'translateY(0)' }];
+    const timing = { duration: 165, easing: 'cubic-bezier(.2,.7,.24,1)' };
+    const animations: (Animation | undefined)[] = [];
+    if (previous.app && liveApp && liveApp !== previous.app) {
+      animations.push(heading.current?.animate?.(frames, timing));
+    } else if (previous.signal !== signal) {
+      animations.push(pill.current?.animate?.(frames, timing));
+      animations.push(supporting.current?.animate?.([{ opacity: .76 }, { opacity: 1 }], timing));
+    }
+    if (!animations.some(Boolean)) return;
+    const stop = () => animations.forEach(animation => animation?.cancel());
+    preference.addEventListener?.('change', stop);
+    return () => {
+      stop();
+      preference.removeEventListener?.('change', stop);
+    };
+  }, [liveApp, signal]);
   const labelChanged = !!previousWeather && (previousWeather.label !== weather.label || previousWeather.city !== weather.city);
-  const daylightWindow = daylightWindowAt(now, solar);
-  const scene = sceneAt(now, daylightWindow, sceneTone(weather));
+  const solarTime = Math.floor(now / 15000) * 15000;
+  const daylightWindow = useMemo(() => daylightWindowAt(solarTime, solar), [solarTime, solar]);
+  const scene = useMemo(() => sceneAt(solarTime, daylightWindow, sceneTone(weather)), [solarTime, daylightWindow, weather]);
   const night = scene.night >= .58;
   const away = cur.status === 'away';
   const online = cur.devices.some((d) => d.state !== 'offline');
@@ -153,24 +187,21 @@ function Hero({
   return (
     <article className={'hero cover'+(share?' hero-has-share':'')} style={{ '--cape': scene.palette.cape } as CSSProperties}>
       <Seascape
-        now={now} weather={weather} previousWeather={previousWeather}
+        now={solarTime} weather={weather} previousWeather={previousWeather}
         weatherChange={weatherChange} daylightWindow={daylightWindow}
       />
       <div className="hero-copy">
         <div className="hero-source">
           <Icon name={p ? deviceIcon(p) : cur.stealth ? 'hide' : night ? 'moon' : 'sun'} />
           <span className="hero-source-name" title={p?.name}>{p?.name || copy("当前状态")}</span>
-          {p && <span className="hero-pill">{stale ? copy("上次同步") : copy(labels[p.state] ?? "未知")}</span>}
+          {p && <span ref={pill} className="hero-pill" data-tone={pillTone}><i aria-hidden="true" />{stale ? copy("上次同步") : copy(labels[p.state] ?? "未知")}</span>}
         </div>
-        <h2 title={title} key={p?.app || title}>
+        <h2 ref={heading} title={title}>
           {p?.appLabel && !cur.stealth && online && !away && <AppIcon hash={p.icon} label={p.appLabel} size={36} />}
           <span>{title}</span>
         </h2>
-        {subtitle && (
-          <div className="hero-title" title={subtitle}>
-            {subtitle}
-          </div>
-        )}
+        <div ref={supporting} className="hero-title" title={subtitle || undefined}>{subtitle}</div>
+        <div className="hero-meta">
         <div className="hero-foot">
           {stale ? (
             copy("连接已中断，显示上次记录")
@@ -185,7 +216,7 @@ function Hero({
           ) : p?.activitySince ? (
             <>
               <Icon name="clock" size={15} />
-              {copy("前台已持续 {0}", [fmtDur(Math.max(0, now - p.activitySince))])}
+              {now - p.activitySince < 1000 ? copy("刚刚打开") : copy("前台已持续 {0}", [fmtDur(now - p.activitySince)])}
             </>
           ) : p ? (
             copy("等待应用上报")
@@ -205,12 +236,13 @@ function Hero({
             <div
               className={'hero-weather-reading' + (labelChanged ? ' weather-fade-in' : '')}
               key={JSON.stringify([weather.city, weather.label])}
-              title={[weather.city, weather.label].filter(Boolean).join(' · ')}
+              title={[weather.city, copy(weather.label)].filter(Boolean).join(' · ')}
             >
               {weather.city ? weather.city + ' · ' : ''}{copy(weather.label)}
             </div>
           )}
         </div>
+      </div>
       </div>
       {share && <HeroDailyShare card={share}/>}
     </article>
