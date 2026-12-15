@@ -2,13 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import Fastify from 'fastify';
 import cookie from '@fastify/cookie';
-delete process.env.CREDENTIALS_DIRECTORY;
-const { config } = await import('../src/config.js');
-const { signSession } = await import('../src/util.js');
+import { config } from '../src/config.js';
+import { signSession } from '../src/util.js';
 
 Object.assign(config,{dataFile:':memory:',authDisabled:false,sessionSecret:'daily-fixture',deviceKeys:{},admins:['owner'],allowedUsers:['member']});
-const {setSetting,db} = await import('../src/db.js');
+const {getSettings,setSetting,db} = await import('../src/db.js');
 const {registerApi}=await import('../src/api.js');
+const {registerAuth}=await import('../src/auth.js');
+test.after(()=>db.close());
 const {dailyDate,dailyWord,readDaily,projectDailyShare}=await import('../src/daily-share.js');
 
 test('date boundary, explicit cue priority and no completely missing context',()=>{
@@ -25,7 +26,7 @@ test('auth, real viewer/preview parity, no draft leak, stealth and clear',async 
   const app=Fastify();
   await app.register(cookie);
   await app.register(registerApi,{weatherStore:{read:()=>({weather:{city:'隐藏城市',code:500}})}});
-  t.after(async()=>{await app.close();db.close();});
+  t.after(()=>app.close());
   const session=(id,role)=>({ads_session:signSession({role,user:{openId:id},exp:Date.now()+60000})});
   const admin=session('owner','admin'), member=session('member','member'), preview={...admin,ads_as_member:'1'};
   const current=cookies=>app.inject({url:'/api/current',cookies});
@@ -77,4 +78,110 @@ test('automatic fallback rotates at Beijing midnight rather than showing yesterd
  assert.equal(a.date,'2026-12-14');
  assert.equal(b.date,'2026-12-15');
  assert.notEqual(a.word,b.word);
+});
+test('server-timed publication persists across midnight, editing preserves time, and replacing starts a fresh timestamp', async t=>{
+ const app=Fastify();
+ const trueNow=Date.now;
+ let now=Date.parse('2026-12-15T07:21:14+08:00');
+ Date.now=()=>now;
+ t.after(async()=>{Date.now=trueNow;await app.close()});
+ await app.register(cookie);
+ await app.register(registerAuth);
+ await app.register(registerApi,{weatherStore:{read:()=>({})}});
+ setSetting('stealth',false);
+ setSetting('member_access',{member:{name:'Fixture member',since:1}});
+ setSetting('member_see_live',true);
+ const old={date:'2026-12-14',kind:'sentence',text:'已过期的旧条目'};
+ db.prepare("DELETE FROM settings WHERE key='status_share'").run();
+ setSetting('daily_share',old);
+ const session=(openId,role)=>({ads_session:signSession({role,user:{openId},iat:now,exp:now+3*86400000})});
+ const admin=session('owner','admin'), member=session('member','member');
+ const preview=async()=>{
+  const p=await app.inject({url:'/auth/preview-member?member=member',cookies:admin});
+  return {...admin,ads_as_member:p.cookies.find(c=>c.name==='ads_as_member').value};
+ };
+ const named=await preview();
+ const get=async(cookies,url='/api/current')=>app.inject({url,cookies});
+ const share=async(cookies=member)=>(await get(cookies)).json().dailyShare;
+ const post=(action,body={},cookies=admin)=>app.inject({method:'POST',url:'/api/daily-share',payload:{action,kind:'sentence',text:'A note to keep',...body},cookies});
+
+ for (const hour of [7,12,22]) {
+  now=Date.parse('2026-12-15T00:00:00+08:00')+hour*3600000;
+  assert.equal(await share(),null,'no generated greetings in any day part');
+  assert.ok((await get(member)).json().dailyWord.word,'word card remains independent');
+ }
+ now=Date.parse('2026-12-15T07:21:14+08:00');
+ const started=now,draft=(await post('preview',{publishedAt:1})).json().card;
+ assert.equal(draft.publishedAt,null);
+ assert.deepEqual(getSettings().daily_share,old);
+ assert.equal(Object.hasOwn(getSettings(),'status_share'),false);
+ assert.equal(await share(),null);
+ assert.equal((await post('publish',{},named)).statusCode,403);
+ assert.equal((await get(named,'/api/daily-share/settings')).statusCode,403);
+ const exact='A quiet interval between plans.';
+ assert.equal((await post('publish',{text:exact,publishedAt:1,date:'1999-01-01'})).json().card.publishedAt,started);
+ assert.deepEqual(await share(),{date:'2026-12-15',kind:'sentence',text:exact,publishedAt:started});
+ assert.deepEqual(await share(named),await share());
+ now+=1200000;
+ assert.deepEqual(await share(named),await share());
+ assert.equal((await post('preview',{text:'An edited draft'})).json().card.publishedAt,started);
+ assert.equal((await share()).text,exact);
+ assert.equal((await post('publish',{kind:'mood',text:'An edited draft'})).json().card.publishedAt,started);
+ assert.equal((await share()).text,'An edited draft');
+ assert.equal((await get(admin,'/api/daily-share/settings')).json().card.publishedAt,started);
+ assert.equal((await post('clear')).statusCode,200);
+ assert.equal(await share(),null);
+ assert.equal(getSettings().status_share,null);
+ assert.deepEqual(getSettings().daily_share,old);
+ assert.equal((await post('publish',{text:'A new short note'})).json().card.publishedAt,now);
+ assert.equal((await share()).text,'A new short note');
+ now+=120000;
+ const lastPub=now;
+ assert.equal((await post('replace',{text:exact})).json().card.publishedAt,lastPub);
+ assert.equal((await share()).text,exact);
+ assert.deepEqual(getSettings().daily_share,old);
+ setSetting('member_see_live',false);
+ assert.equal((await get(member)).statusCode,403);
+ assert.equal((await get(named)).statusCode,403);
+ assert.equal((await get({})).statusCode,401);
+ setSetting('member_see_live',true);
+ setSetting('stealth',true);
+ assert.equal(await share(),null);
+ assert.equal(await share(named),null);
+ setSetting('stealth',false);
+ now=Date.parse('2026-12-15T23:59:59+08:00');
+ assert.equal((await share()).publishedAt,lastPub);
+ const midnightPreview=await preview();
+ now+=1000;
+ const afterMidnight={date:'2026-12-15',kind:'sentence',text:exact,publishedAt:lastPub};
+ assert.deepEqual(await share(),afterMidnight);
+ assert.deepEqual(await share(midnightPreview),afterMidnight);
+ assert.equal((await get(member)).json().dailyWord.date,'2026-12-16');
+ assert.deepEqual((await get(admin,'/api/daily-share/settings')).json().card,{...afterMidnight,word:null});
+ assert.equal(getSettings().status_share.publishedAt,lastPub,'rollover does not write a new date or time');
+ assert.equal((await post('publish',{text:'编辑仍是上一次发布'})).json().card.publishedAt,lastPub);
+ assert.equal((await share(midnightPreview)).date,'2026-12-15');
+ assert.equal((await post('replace',{text:'新发布'})).json().card.publishedAt,now);
+ assert.deepEqual(await share(midnightPreview),{date:'2026-12-16',kind:'sentence',text:'新发布',publishedAt:now});
+ assert.deepEqual(getSettings().daily_share,old);
+ assert.equal((await post('clear')).statusCode,200);
+ assert.equal(await share(),null);
+ assert.deepEqual(getSettings().daily_share,old);
+});
+
+test('same-day legacy data is visible with no guessed time, expired notes never resurface, and word rotation stays independent',()=>{
+ const today='2026-12-15', now=Date.parse(today+'T12:33:00+08:00');
+ const legacy={date:today,kind:'sentence',text:'旧文字'};
+ const check=(settings,at=now)=>projectDailyShare({},settings,null,at);
+ assert.deepEqual(check({daily_share:legacy}).dailyShare,{...legacy,publishedAt:null});
+ assert.equal(check({daily_share:legacy},now+86400000).dailyShare,null);
+ assert.equal(check({daily_share:legacy,status_share:null}).dailyShare,null,'explicit clear never falls back');
+ for (const invalid of [String(now),-1,now+500,now-86400000]) {
+  assert.equal(check({status_share:{...legacy,publishedAt:invalid}}).dailyShare.publishedAt,null);
+ }
+ assert.equal(check({status_share:{...legacy,text:'  '}}).dailyShare,null);
+ const settings={status_share:{date:today,kind:'sentence',text:'图书馆',publishedAt:now},daily_word_preferences:{sentence:true}};
+ assert.equal(check(settings).dailyWord.word,'chapter');
+ assert.notEqual(check(settings,now+86400000).dailyWord.word,'chapter','a persistent post is not a recurring daily word cue');
+ assert.equal(check(settings,now+86400000).dailyShare.text,'图书馆');
 });

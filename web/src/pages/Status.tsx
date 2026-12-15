@@ -442,7 +442,7 @@ export default function Status({ historyAllowed, weather: sharedWeather, reportS
           <div className="stack dash-main">
             <Hero
               cur={cur} now={clock} stale={offline} weather={weather.appearance}
-              share={!denied && !cur.stealth && cur.dailyShare?.date === todayStr() ? cur.dailyShare : null}
+              share={!denied && !cur.stealth ? cur.dailyShare : null}
               previousWeather={weather.previous} weatherChange={weather.change} solar={weather.solar}
             />
 

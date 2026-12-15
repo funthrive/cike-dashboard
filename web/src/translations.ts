@@ -1,6 +1,10 @@
 import { uiLanguage } from './locale.ts';
 
 const english: Record<string,string> = {
+  "请求无效": "Invalid request",
+  "仅本人可编辑": "Only the owner can edit this",
+  "单词设置无效": "Invalid word settings",
+  "请填写要分享的内容（最多 160 字）": "Enter a note of up to 160 characters",
   "此刻": "Cike",
   "状态": "Status",
   "复盘": "History",

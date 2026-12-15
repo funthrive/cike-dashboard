@@ -6,6 +6,8 @@ Start by getting the sign-in page to load. Then connect one device before settin
 
 **Language.** The dashboard starts with the browser language (Chinese → Simplified Chinese, other languages → English). Choose Language on the sign-in page or in Account and appearance to save an override on this browser. This will not alter who can view data, upload anything, or change the dashboard’s current UTC+8 day boundary. To select the shell setup language independently, set `CIKE_LANGUAGE=en`, `CIKE_LANGUAGE=zh-CN`, or leave it unset to follow the system.
 
+**Status note.** The owner can publish or remove a short note in Settings → Status. It stays visible until replaced or removed, subject to live-status access and private mode. Old entries are never assigned an invented publication time. The word of the day still changes at the dashboard day boundary and does not reuse an earlier note as a new cue.
+
 ## Install and configure
 
 ### 1. Clone and build

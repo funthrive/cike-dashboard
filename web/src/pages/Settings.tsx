@@ -798,7 +798,7 @@ function Panel({ initial }: { initial: SettingsData }) {
   );
 }
 
-import { DailyShareSettings } from '../components/DailyShare';
+import { DailyShareSettings } from '../components/DailyShareSettings';
 export default function Settings() {
   const { data, error, retry } = useResource<SettingsData>('/api/settings');
   if (error)
