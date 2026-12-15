@@ -1,5 +1,7 @@
 # 此刻 · 自托管指南
 
+[**English full guide**](self-hosting.en.md) · **中文**
+
 [项目首页](../README.md) · [接入设备](#接入设备) · [更新和备份](#更新和备份) · [常见问题](#常见问题) · [English](#english-quick-start)
 
 先让网页显示「使用飞书登录」，再接入一台设备，最后决定向谁分享。新安装没有演示活动、账号或设备。下面的 `moment.example.org` 都要换成你自己的域名。
@@ -112,7 +114,7 @@ try { py -3 collectors/windows.py } finally {
 
 ## 可选集成
 
-**自定义采集端。** 向自己的服务发送 JSON POST，附上 `X-Device-Id` 和 `X-Device-Key`。`/api/ingest/sample` 接受 `type`（`pc` 或 `android`）、`name`、`samples`（元素含 `ts` 和 `app`）；`/api/ingest/heartbeat` 接受 `type`、`name`、`ts`、`lastInputMsAgo`、`screenOn`。时间戳用 Unix 毫秒。仅采集已授权的数据，参考[服务端接收逻辑](../server/src/ingest.js)。
+**自定义采集端。** 向自己的服务发送 JSON POST，附上 `X-Device-Id` 和 `X-Device-Key`。`/api/ingest/sample` 接受 `type`（内置采集端使用 `pc` 或 `phone`）、`name`、`samples`（元素含 `ts` 和 `app`）；`/api/ingest/heartbeat` 接受 `type`、`name`、`ts`、`lastInputMsAgo`、`screenOn`。时间戳用 Unix 毫秒。仅采集已授权的数据，参考[服务端接收逻辑](../server/src/ingest.js)。
 
 **天气。** 默认不请求供应商。若有获准使用的位置来源，把服务环境变量 `CREDENTIALS_DIRECTORY` 指向服务账号的私有目录。按需配置文件 `qweather`（JSON：`host`、`key`）、`amap`（JSON：`key`、`testUntil`，Unix 毫秒，限时备用）或 `openweather`（纯文本密钥）。天气服务可能接收查询位置。地图默认不加载外部瓦片，点击外部地图链接时才把位置交给地图供应商。
 

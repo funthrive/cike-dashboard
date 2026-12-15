@@ -1,5 +1,7 @@
 # 此刻公开版：源码导览
 
+[**English**](project-guide.en.md) · **中文**
+
 [返回首页](../README.md) · [自托管指南](self-hosting.md) · [English setup](self-hosting.md#english-quick-start)
 
 ## 公开版包含什么

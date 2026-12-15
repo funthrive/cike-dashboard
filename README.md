@@ -1,5 +1,7 @@
 # 此刻 · Cike Dashboard
 
+[**English**](README.en.md) · **中文**
+
 **给家人一扇小窗：知道你在忙，也不用打断你。** 你决定谁能看、能看什么。
 
 [**开始自托管 →**](docs/self-hosting.md#安装与配置) · [接入设备](docs/self-hosting.md#接入设备) · [English setup](docs/self-hosting.md#english-quick-start) · [源码导览](docs/project-guide.md)

@@ -1,5 +1,7 @@
 # 此刻 Android 采集器（公开自托管版）
 
+[**English**](README.en.md) · **中文**
+
 [返回首页](../../README.md) · [登记设备](../../docs/self-hosting.md#接入设备)
 
 支持 Android 8.0+。需要 JDK 17、Gradle 8.9、Android SDK Platform 35（SDK 许可证由开发者自行接受）。仓库不含 Gradle Wrapper，请使用本机安装的 Gradle。从仓库根目录进入 `collectors/android/`，配置 `ANDROID_HOME` 或用 Android Studio 选择你的 SDK，然后运行：
