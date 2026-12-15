@@ -1,4 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">此刻采集 · 自托管</string>
-    <string name="collector_notice">正在采集前台应用和使用状态</string>
+    <string name="app_name">Cike Collector · Self-hosted</string>
+    <string name="collector_notice">Collecting the foreground app and activity status</string>
+    <string name="collector_stopped">Collector stopped</string>
+    <string name="collector_connecting">Connecting to your dashboard</string>
+    <string name="collector_system_unavailable">Collector stopped: system or connection unavailable</string>
+    <string name="collector_usage_access_required">Collector stopped: Usage Access required</string>
+    <string name="collector_private">Paused: private mode is on</string>
+    <string name="collector_policy_unavailable">Settings or authorization unavailable. Nothing uploaded.</string>
+    <string name="collector_reported">Connected · Last upload confirmed</string>
+    <string name="collector_unconfirmed">Upload not confirmed. Check the address, device credentials, and network.</string>
+    <string name="stop_collector">Stop collection</string>
+    <string name="collector_scope">Reports the foreground app, screen status, and available interaction evidence. Does not upload installed-app lists, input content, or location.</string>
+    <string name="dashboard_origin">Dashboard address</string>
+    <string name="dashboard_example">https://dashboard.example.com</string>
+    <string name="device_id">Device ID</string>
+    <string name="device_id_hint">ID registered on your dashboard</string>
+    <string name="device_name">Device display name</string>
+    <string name="device_name_hint">Optional, e.g. Phone</string>
+    <string name="device_key">Device key</string>
+    <string name="device_key_hint">Kept on this device</string>
+    <string name="report_icons">Allow icon uploads for foreground apps the collector observes</string>
+    <string name="settings_scope">Settings above are saved when collection starts. Stop collection before changing them.</string>
+    <string name="usage_access">Open Usage Access settings</string>
+    <string name="save_and_start">Save and start collection</string>
+    <string name="invalid_settings">Enter a valid HTTPS address, device ID, and device key</string>
+    <string name="language">Language</string>
+    <string name="language_details">Language: %1$s</string>
+    <string name="language_system">Follow system</string>
+    <string name="language_english">English</string>
+    <string name="language_chinese">简体中文</string>
+    <string name="cancel">Cancel</string>
 </resources>

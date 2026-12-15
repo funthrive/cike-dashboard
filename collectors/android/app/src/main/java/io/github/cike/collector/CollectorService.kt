@@ -9,6 +9,7 @@ import android.app.Service
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
@@ -21,42 +22,56 @@ class CollectorService : Service() {
     companion object {
         @Volatile var running = false
             private set
-        @Volatile var status = "采集已停止"
+        @Volatile var status = R.string.collector_stopped
             private set
     }
     @Volatile private var alive = true
     private var worker: Thread? = null
+    private val languageListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == CollectorUi.KEY && running && alive) runCatching {
+            getSystemService(NotificationManager::class.java).notify(1, notification())
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    private fun notification(): Notification {
+        val display = CollectorUi.strings(this)
+        val n = getSystemService(NotificationManager::class.java)
+        n.createNotificationChannel(NotificationChannel("cike", display.getString(R.string.app_name), NotificationManager.IMPORTANCE_LOW))
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val stop = PendingIntent.getService(this, 1, Intent(this, CollectorService::class.java).setAction("stop"), PendingIntent.FLAG_IMMUTABLE)
+        return Notification.Builder(this, "cike").setContentTitle(display.getString(R.string.app_name))
+            .setContentText(display.getString(R.string.collector_notice)).setSmallIcon(R.drawable.ic_status).setContentIntent(open)
+            .addAction(Notification.Action.Builder(null, display.getString(R.string.stop_collector), stop).build()).setOngoing(true).build()
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == "stop") { stopSelf(); return START_NOT_STICKY }
         if (worker != null) return START_NOT_STICKY
-        val n = getSystemService(NotificationManager::class.java)
-        n.createNotificationChannel(NotificationChannel("cike", getString(R.string.app_name), NotificationManager.IMPORTANCE_LOW))
-        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        val stop = PendingIntent.getService(this, 1, Intent(this, CollectorService::class.java).setAction("stop"), PendingIntent.FLAG_IMMUTABLE)
-        val note = Notification.Builder(this, "cike").setContentTitle(getString(R.string.app_name))
-            .setContentText(getString(R.string.collector_notice)).setSmallIcon(R.drawable.ic_status).setContentIntent(open)
-            .addAction(Notification.Action.Builder(null, "停止采集", stop).build()).setOngoing(true).build()
+        val note = notification()
         if (Build.VERSION.SDK_INT >= 34) startForeground(1, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         else startForeground(1, note)
         running = true
-        status = "正在连接自托管服务"
+        CollectorUi.prefs(this).registerOnSharedPreferenceChangeListener(languageListener)
+        status = R.string.collector_connecting
         worker = Thread({
             try { collect() }
             catch (_: InterruptedException) { }
-            catch (_: Exception) { status = "采集停止：系统或连接不可用" }
+            catch (_: Exception) { status = R.string.collector_system_unavailable }
             finally { running = false; stopSelf() }
         }, "cike-collector").also { it.start() }
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
+        CollectorUi.prefs(this).unregisterOnSharedPreferenceChangeListener(languageListener)
         alive = false
         worker?.interrupt()
         running = false
-        if (!status.startsWith("采集停止：")) status = "采集已停止"
+        if (status != R.string.collector_system_unavailable && status != R.string.collector_usage_access_required) {
+            status = R.string.collector_stopped
+        }
         stopForeground(STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }
@@ -84,7 +99,7 @@ class CollectorService : Service() {
         var hidden: Set<String> = emptySet()
         fun permitted(pkg: String, name: String) = hidden.none { it.equals(pkg, true) || it.equals(name, true) }
         while (alive && !Thread.currentThread().isInterrupted) {
-            if (!hasUsageAccess(this)) { status = "采集停止：需要使用情况访问权限"; return }
+            if (!hasUsageAccess(this)) { status = R.string.collector_usage_access_required; return }
             val now = System.currentTimeMillis()
             val tick = SystemClock.elapsedRealtime()
             if (tick >= nextConfig) {
@@ -102,7 +117,7 @@ class CollectorService : Service() {
                 }
                 hidden = newHidden
                 icons.configure(prefs.device, policyAllowed && prefs.icons && config?.opt("appIconsEnabled") == true)
-                if (!policyAllowed) status = if (config?.opt("stealth") == true) "已暂停：服务端隐身" else "配置或鉴权不可用，未上报"
+                if (!policyAllowed) status = if (config?.opt("stealth") == true) R.string.collector_private else R.string.collector_policy_unavailable
             }
             if (!policyAllowed) {
                 // Do not keep interaction history from periods the server did not authorize.
@@ -161,7 +176,7 @@ class CollectorService : Service() {
                         sampleRows.clear()
                     }
                 }
-                status = if (delivered) "已连接 · 最近上传成功" else "请求未确认，请检查地址、设备凭据与网络"
+                status = if (delivered) R.string.collector_reported else R.string.collector_unconfirmed
             }
             Thread.sleep(2_000)
         }

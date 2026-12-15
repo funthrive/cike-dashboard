@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">此刻采集 · 自托管</string>
+    <string name="collector_notice">正在采集前台应用和使用状态</string>
+    <string name="collector_stopped">采集已停止</string>
+    <string name="collector_connecting">正在连接自托管服务</string>
+    <string name="collector_system_unavailable">采集停止：系统或连接不可用</string>
+    <string name="collector_usage_access_required">采集停止：需要使用情况访问权限</string>
+    <string name="collector_private">已暂停：服务端隐身</string>
+    <string name="collector_policy_unavailable">配置或鉴权不可用，未上报</string>
+    <string name="collector_reported">已连接 · 最近上传成功</string>
+    <string name="collector_unconfirmed">请求未确认，请检查地址、设备凭据与网络</string>
+    <string name="stop_collector">停止采集</string>
+    <string name="collector_scope">只上报前台应用名称、亮屏状态与可用的交互证据。不会上传安装列表、输入内容或位置。</string>
+    <string name="dashboard_origin">服务器地址</string>
+    <string name="dashboard_example">https://dashboard.example.com</string>
+    <string name="device_id">设备标识</string>
+    <string name="device_id_hint">在服务端创建的设备标识</string>
+    <string name="device_name">设备显示名</string>
+    <string name="device_name_hint">可选，例如手机</string>
+    <string name="device_key">设备密钥</string>
+    <string name="device_key_hint">仅保存在本机</string>
+    <string name="report_icons">允许上报已观察到的前台应用图标</string>
+    <string name="settings_scope">开始时保存以上设置；修改采集设置前请先停止。</string>
+    <string name="usage_access">授权使用情况访问</string>
+    <string name="save_and_start">保存并开始采集</string>
+    <string name="invalid_settings">请填写有效的 HTTPS 地址、设备标识与设备密钥</string>
+    <string name="language">语言</string>
+    <string name="language_details">语言：%1$s</string>
+    <string name="language_system">跟随系统</string>
+    <string name="language_english">English</string>
+    <string name="language_chinese">简体中文</string>
+    <string name="cancel">取消</string>
+</resources>
