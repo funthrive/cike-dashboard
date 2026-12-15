@@ -5,6 +5,8 @@ import ctypes
 from ctypes import wintypes
 import json
 import os
+import sys
+from windows_locale import arguments
 from pathlib import PureWindowsPath
 import time
 from urllib.parse import urlsplit
@@ -102,19 +104,23 @@ def sample(app, path, ts, now, device_name, images, post):
     images.acknowledge(icon, post('sample', payload), now)
 
 
-def main():
+def main(argv=None):
+    text, help_requested = arguments(sys.argv[1:] if argv is None else argv)
+    if help_requested:
+        print(text['help'])
+        return
     if os.name != 'nt':
-        raise SystemExit('This collector requires an interactive Windows desktop.')
-    base = os.environ['ACTIVITY_URL'].rstrip('/')
+        raise SystemExit(text['windows'])
+    base = os.getenv('ACTIVITY_URL', '').rstrip('/')
     url = urlsplit(base)
     if url.scheme != 'https' or not url.hostname or url.username or url.password or url.query or url.fragment:
-        raise SystemExit('ACTIVITY_URL must be the HTTPS dashboard origin.')
+        raise SystemExit(text['origin'])
     if url.path:
-        raise SystemExit('Use the domain root, without a URL path.')
-    id_, key = os.environ['ACTIVITY_DEVICE_ID'], os.environ['ACTIVITY_DEVICE_KEY']
+        raise SystemExit(text['root'])
+    id_, key = os.getenv('ACTIVITY_DEVICE_ID'), os.getenv('ACTIVITY_DEVICE_KEY')
     name = os.getenv('ACTIVITY_DEVICE_NAME', 'Windows')
     if not id_ or not key:
-        raise SystemExit('Set the device ID and key before starting.')
+        raise SystemExit(text['credentials'])
     opener = build_opener(NoRedirect())
     def fetch_config():
         req = Request(base + '/api/agent/config', headers={
@@ -130,7 +136,7 @@ def main():
         with opener.open(req, timeout=10) as response:
             result = json.load(response)
             if not result.get('ok'):
-                raise RuntimeError('The server did not accept the report.')
+                raise RuntimeError(text['rejected'])
             return result
 
     enabled = os.getenv('ACTIVITY_APP_ICONS', '1').strip().lower() not in {'0', 'false', 'off', 'no'}
@@ -152,7 +158,7 @@ def main():
         except KeyboardInterrupt:
             return
         except (OSError, RuntimeError, ValueError) as error:
-            print(f'Collector will retry ({type(error).__name__}).', flush=True)
+            print(text['retry'].format(kind=type(error).__name__), flush=True)
         time.sleep(5)
 
 if __name__ == '__main__':

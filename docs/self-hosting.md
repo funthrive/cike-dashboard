@@ -83,6 +83,8 @@ try { py -3 collectors/windows.py } finally {
 
 如果没有 `py` 启动器，用 `python collectors/windows.py` 替换上面的运行命令。输入密钥时不会显示明文。使用最终地址，脚本不跟随重定向。切换一个应用并操作几秒，再查看网页；按 Ctrl+C 停止。
 
+脚本默认跟随 Windows 显示语言。单次指定可用 `py -3 collectors/windows.py --language zh-CN` 或 `--language en`；写入启动脚本或计划任务环境的 `ACTIVITY_LANGUAGE` 可保留偏好。设为 `system` 恢复跟随系统，这不改变设备上报。用 `--help` 查看本地帮助，无需设备凭据或连接。
+
 [Windows 脚本](../collectors/windows.py)上报前台程序文件名和距上次输入的时长，不上传路径、标题、截图、坐标或按键。默认从当前前台程序的本机资源提取图标，只发给你的服务器；可以在启动前设置 `$env:ACTIVITY_APP_ICONS = "0"` 关闭图标上报。无可读图标时网页显示首字。
 
 ### Android

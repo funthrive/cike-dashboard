@@ -83,6 +83,8 @@ try { py -3 collectors/windows.py } finally {
 
 If the `py` launcher is unavailable, use `python collectors/windows.py`. The prompt does not echo the key. Use the final HTTPS URL: this collector does not follow redirects. Switch apps and use the computer for a few seconds, then check the website. Press Ctrl+C to stop.
 
+The script follows the Windows display language by default. Use `py -3 collectors/windows.py --language en` or `--language zh-CN` for one run, or put `ACTIVITY_LANGUAGE` into the launch environment to keep that preference. Set it to `system` to follow Windows again. This only changes the local messages, not the reports. `--help` does not require device credentials or a connection.
+
 The [Windows collector](../collectors/windows.py) reports the foreground executable's **basename** and time since last input. It does not send full paths, window titles, screenshots, pointer coordinates, or keys pressed. By default it tries to read the current foreground application's icon from the local executable and sends it only to your instance. Set `$env:ACTIVITY_APP_ICONS = "0"` before starting to disable that. The dashboard falls back to an initial when an icon is unavailable.
 
 ### Android
