@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { CALM_WEATHER, weatherSceneFromLookup, type SceneWeather } from './sceneWeather';
+import { CALM_WEATHER, sceneTone, weatherSceneFromLookup, type SceneWeather } from './sceneWeather';
 import { daylightWindowAt, type SolarInstants } from './sceneTime';
 import { readWeatherCredit, sameWeatherCredit, type WeatherCredit } from './WeatherAttribution';
 
@@ -23,6 +23,13 @@ const FADE_CLEANUP_MS = 720;
 function sameScene(a: SceneWeather, b: SceneWeather) {
   return a.cloud === b.cloud && a.rain === b.rain && a.snow === b.snow && a.mist === b.mist &&
     a.haze === b.haze && a.waveSpeed === b.waveSpeed && a.label === b.label && a.city === b.city;
+}
+
+// Weather revisions can change display text or paint parameters without
+// changing the particle field. Keep its key and animation clock in that case.
+function sameWeatherRegime(a: SceneWeather, b: SceneWeather) {
+  return a.rain === b.rain && a.snow === b.snow && a.mist === b.mist &&
+    a.haze === b.haze && sceneTone(a) === sceneTone(b);
 }
 
 // Only the first eligible home view can request a provider refresh. Other
@@ -122,7 +129,6 @@ export function useStatusWeather(scope: string | null, mode: 'hold' | 'blocked' 
         const now = Date.now();
         setWeather((current) => {
           const sameCredit = sameWeatherCredit(current.credit, credit);
-          if (revision !== null && current.revision === revision && sameCredit) return current;
           // Keep the first valid day boundary during this visit, even if
           // a later weather revision changes it by a few seconds.
           const solar = daylightWindowAt(now, current.solar) ? current.solar :
@@ -131,6 +137,8 @@ export function useStatusWeather(scope: string | null, mode: 'hold' | 'blocked' 
             return current.revision === revision && current.solar === solar && sameCredit
               ? current : { ...current, revision, solar, credit };
           }
+          if (sameWeatherRegime(current.appearance, appearance))
+            return { ...current, appearance, solar, revision, credit };
           // Fade from what the viewer actually saw, not a previous server
           // snapshot which may never have been visible on this device.
           return {
