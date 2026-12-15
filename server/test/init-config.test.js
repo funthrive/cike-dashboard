@@ -11,23 +11,26 @@ test('first run writes a private config next to the script without printing or r
   const file = join(dir, 'config.json');
   const src = join(dir, 'src');
   const reader = join(src, 'config.mjs');
+  const language = join(src, 'ui-language.js');
   t.after(() => {
-    for (const path of [file, script, reader]) {
+    for (const path of [file, script, reader, language]) {
       try { unlinkSync(path); } catch (error) { if (error.code !== 'ENOENT') throw error; }
     }
     rmdirSync(src);
     rmdirSync(dir);
   });
   copyFileSync(new URL('../init-config.mjs', import.meta.url), script);
-  const run = () => spawnSync(process.execPath, [script], { encoding: 'utf8' });
+  const run = (locale) => spawnSync(process.execPath, [script], { env: { ...process.env, CIKE_LANGUAGE: locale }, encoding: 'utf8' });
   mkdirSync(src);
+  copyFileSync(new URL('../src/ui-language.js', import.meta.url), language);
   copyFileSync(new URL('../src/config.js', import.meta.url), reader);
-  const env = { ...process.env };
+  const env = { ...process.env, CIKE_LANGUAGE: 'en' };
   delete env.NODE_TEST_CONTEXT;
   const load = () => spawnSync(process.execPath, [reader], { env, encoding: 'utf8' });
   assert.match(load().stderr, /init-config/);
-  const first = run();
+  const first = run('en');
   assert.equal(first.status, 0);
+  assert.ok(first.stdout.includes('Created server/config'));
   const original = readFileSync(file, 'utf8');
   const config = JSON.parse(original);
   assert.match(config.sessionSecret, /^[0-9a-f]{64}$/);
@@ -36,10 +39,11 @@ test('first run writes a private config next to the script without printing or r
   assert.deepEqual(config.deviceKeys, {});
   assert.deepEqual(config.feishu, { appId: '', appSecret: '' });
   if (process.platform !== 'win32') assert.equal(statSync(file).mode & 0o077, 0);
-  const second = run();
+  const second = run('zh-CN');
   assert.equal(second.status, 1);
+  assert.match(second.stderr, /未覆盖/);
   assert.equal(readFileSync(file, 'utf8'), original);
-  assert.match(load().stderr, /HTTPS baseUrl/);
+  assert.match(load().stderr, /baseUrl.*HTTPS/);
   writeFileSync(file, original.slice(0, -2));
   const invalid = load();
   assert.match(invalid.stderr, /JSON/);

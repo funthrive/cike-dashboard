@@ -1,3 +1,4 @@
+import { copy } from './../translations';
 import AppPicker from '../components/AppPicker';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -91,7 +92,7 @@ function Pick({ active, children, onClick }: { active: boolean; children: ReactN
 }
 function Numeric({
   label,
-  unit = '秒',
+  unit = copy("秒"),
   value,
   min,
   max,
@@ -135,13 +136,13 @@ function Family({ range, dirty }: { range: ReactNode; dirty: boolean }) {
   const [message, setMessage] = useState('');
   const [membershipMessage, setMembershipMessage] = useState('');
   const decide = async (action: string, id: string, name: string) => {
-    if (action === 'revoke' && !confirm(`停止「${name}」的查看权限？已登录的设备也会失效。`)) return;
-    if (action === 'approve' && !confirm(`确认允许「${name}」成为观察成员？请先核对申请编号。`)) return;
+    if (action === 'revoke' && !confirm(copy("停止「{0}」的查看权限？已登录的设备也会失效。", [name]))) return;
+    if (action === 'approve' && !confirm(copy("确认允许「{0}」成为观察成员？请先核对申请编号。", [name]))) return;
     setBusy(true);
     setMembershipMessage('');
     try {
       await api('/api/members', { method: 'POST', body: JSON.stringify({ id, action }) });
-      setMembershipMessage(action === 'approve' ? '已通过，请对方重新登录' : action === 'revoke' ? '已停止共享' : '已拒绝');
+      setMembershipMessage(action === 'approve' ? copy("已通过，请对方重新登录") : action === 'revoke' ? copy("已停止共享") : copy("已拒绝"));
       refresh();
     } catch (e) {
       setMembershipMessage(errorText(e));
@@ -155,7 +156,7 @@ function Family({ range, dirty }: { range: ReactNode; dirty: boolean }) {
     try {
       const next = await api<Members>('/api/members/ai-usage', { method: 'PUT', body: JSON.stringify({ id, enabled }) });
       setSavedMembers(next);
-      setMessage(enabled ? `已向「${name}」开放 AI 用量汇总` : `已停止向「${name}」共享 AI 用量`);
+      setMessage(enabled ? copy("已向「{0}」开放 AI 用量汇总", [name]) : copy("已停止向「{0}」共享 AI 用量", [name]));
     } catch (e) {
       setMessage(errorText(e));
     } finally {
@@ -164,64 +165,64 @@ function Family({ range, dirty }: { range: ReactNode; dirty: boolean }) {
   };
   return (
     <>
-      <Block title="家人查看范围" note="仅已授权的家人可以查看，不能更改设置。">
+      <Block title={copy("家人查看范围")} note={copy("仅已授权的家人可以查看，不能更改设置。")}>
         {range}
         <div className="family-ai-scope">
-          <h3>AI 用量</h3>
-          <p className="hint">按人开启，只显示每日 token 总量和趋势。</p>
+          <h3>{copy("AI 用量")}</h3>
+          <p className="hint">{copy("按人开启，只显示每日 token 总量和趋势。")}</p>
           {error && <p className="error">{error}</p>}
-          {!data && !error && <p className="hint">正在读取家人…</p>}
-          {data && !data.members.length && <p className="hint">授权家人后，就可以在这里为对方开启 AI 用量。</p>}
+          {!data && !error && <p className="hint">{copy("正在读取家人…")}</p>}
+          {data && !data.members.length && <p className="hint">{copy("授权家人后，就可以在这里为对方开启 AI 用量。")}</p>}
           {data?.members.map((r) => {
-            const name = r.name || '家人';
+            const name = r.name || copy("家人");
             const suffix = r.openId.slice(-5);
             return (
               <div className="family-scope-member" key={r.openId}>
                 <label className="toggle-line">
-                  <span><b>{name}</b><small>尾号 {suffix}</small></span>
+                  <span><b>{name}</b><small>{copy("尾号")} {suffix}</small></span>
                   <input role="switch" type="checkbox"
-                    aria-label={`向「${name}」（尾号 ${suffix}）共享 AI 用量`}
+                    aria-label={copy("向「{0}」（尾号 {1}）共享 AI 用量", [name, suffix])}
                     checked={r.aiUsage === true}
                     disabled={busy}
                     onChange={(e) => void changeAi(r.openId, name, e.target.checked)}
                   />
                 </label>
                 <button className="btn" type="button" disabled={busy || dirty}
-                  aria-label={`预览「${name}」（尾号 ${suffix}）的实际视角`}
+                  aria-label={copy("预览「{0}」（尾号 {1}）的实际视角", [name, suffix])}
                   onClick={() => window.location.assign(import.meta.env.BASE_URL + 'auth/preview-member?member=' + encodeURIComponent(r.openId))}>
-                  <Icon name="eye" size={15} />预览视角
+                  <Icon name="eye" size={15} />{copy("预览视角")}
                 </button>
               </div>
             );
           })}
-          {dirty && !!data?.members.length && <p className="hint">保存或还原上方更改后，就能按实际权限预览。</p>}
+          {dirty && !!data?.members.length && <p className="hint">{copy("保存或还原上方更改后，就能按实际权限预览。")}</p>}
           {message && <p role="status">{message}</p>}
         </div>
       </Block>
-      <Block title="家人管理" note="新账号用飞书登录后，申请会出现在这里。">
+      <Block title={copy("家人管理")} note={copy("新账号用飞书登录后，申请会出现在这里。")}>
       <div className="manage-row">
-        <span className="hint">成员变动立即生效</span>
+        <span className="hint">{copy("成员变动立即生效")}</span>
         <button className="btn" onClick={refresh} disabled={busy}>
           <Icon name="refresh" size={15} />
-          刷新申请
+          {copy("刷新申请")}
         </button>
       </div>
       {error && <p className="error">{error}</p>}
-      {!data && !error && <p>正在读取成员…</p>}
+      {!data && !error && <p>{copy("正在读取成员…")}</p>}
       {data?.pending.map((r) => (
         <div key={r.id} className="manage-row">
           <span>
             {r.name}
             <small>
-              申请编号 {r.id.slice(0, 6)} · {fmtClock(r.expires)} 到期
+              {copy("申请编号")} {r.id.slice(0, 6)} · {fmtClock(r.expires)} {copy("到期")}
             </small>
           </span>
           <div className="row">
             <button className="btn" disabled={busy} onClick={() => decide('reject', r.id, r.name)}>
-              拒绝
+              {copy("拒绝")}
             </button>
             <button className="btn primary" disabled={busy} onClick={() => decide('approve', r.id, r.name)}>
-              通过
+              {copy("通过")}
             </button>
           </div>
         </div>
@@ -229,19 +230,19 @@ function Family({ range, dirty }: { range: ReactNode; dirty: boolean }) {
       {data?.members.map((r) => (
         <div className="manage-row" key={r.openId}>
           <span>
-            {r.name || '家人'}
-            <small>已授权 · 尾号 {r.openId.slice(-5)}</small>
+            {r.name || copy("家人")}
+            <small>{copy("已授权 · 尾号")} {r.openId.slice(-5)}</small>
           </span>
             <button
               className="btn danger"
               disabled={busy}
-              onClick={() => decide('revoke', r.openId, r.name || '家人')}
+              onClick={() => decide('revoke', r.openId, r.name || copy("家人"))}
             >
-              停止共享
+              {copy("停止共享")}
             </button>
         </div>
       ))}
-      {data && !data.pending.length && !data.members.length && <p className="hint">目前仅自己可见</p>}
+      {data && !data.pending.length && !data.members.length && <p className="hint">{copy("目前仅自己可见")}</p>}
       {membershipMessage && <p role="status">{membershipMessage}</p>}
       </Block>
     </>
@@ -284,7 +285,7 @@ function Devices({
     }
   };
   const remove = async (d: Device) => {
-    if (!confirm(`停用「${d.name || d.id}」的上传权限？原密钥会失效，历史记录全部保留。`)) return;
+    if (!confirm(copy("停用「{0}」的上传权限？原密钥会失效，历史记录全部保留。", [d.name || d.id]))) return;
     setBusy(true);
     setMessage('');
     try {
@@ -297,12 +298,12 @@ function Devices({
     }
   };
   return (
-    <Block title="我的设备" note="新增和停用立即生效。停用只撤销上传权限，历史记录保持不变。">
+    <Block title={copy("我的设备")} note={copy("新增和停用立即生效。停用只撤销上传权限，历史记录保持不变。")}>
       <div className="manage-row">
-        <span className="hint">{error || (!items ? '正在读取…' : `已登记 ${items.length} 台`)}</span>
+        <span className="hint">{error || (!items ? copy("正在读取…") : copy("已登记 {0} 台", [items.length]))}</span>
         <button className="btn" onClick={refresh}>
           <Icon name="refresh" size={15} />
-          刷新
+          {copy("刷新")}
         </button>
       </div>
       {items?.map((d) => (
@@ -312,28 +313,28 @@ function Devices({
             <small>
               {d.id} ·{' '}
               {d.online
-                ? '在线'
+                ? copy("在线")
                 : d.lastSeen
-                  ? `${ago(Date.now() - d.lastSeen)}联络 · ${dateKey(d.lastSeen)} ${fmtClock(d.lastSeen)}`
-                  : '从未连接'}
+                  ? copy("{0}联络 · {1} {2}", [ago(Date.now() - d.lastSeen), dateKey(d.lastSeen), fmtClock(d.lastSeen)])
+                  : copy("从未连接")}
             </small>
           </span>
           <button className="btn danger" disabled={busy || !!added} onClick={() => remove(d)}>
-            停用
+            {copy("停用")}
           </button>
         </div>
       ))}
       {added ? (
         <div className="pairing">
-          <b>请在新设备上填写，密钥仅本次显示</b>
+          <b>{copy("请在新设备上填写，密钥仅本次显示")}</b>
           <p>
-            服务器 <code>{location.origin + import.meta.env.BASE_URL.replace(/\/$/, '')}</code>
+            {copy("服务器")} <code>{location.origin + import.meta.env.BASE_URL.replace(/\/$/, '')}</code>
           </p>
           <p>
-            设备标识 <code>{added.id}</code>
+            {copy("设备标识")} <code>{added.id}</code>
           </p>
           <p>
-            设备密钥 <code>{added.key}</code>
+            {copy("设备密钥")} <code>{added.key}</code>
           </p>
           <button
             className="btn"
@@ -342,30 +343,30 @@ function Devices({
               onPair(false);
             }}
           >
-            我已保存
+            {copy("我已保存")}
           </button>
         </div>
       ) : (
         <details className="add-device">
-          <summary>＋ 添加设备</summary>
+          <summary>{copy("＋ 添加设备")}</summary>
           <div className="pick-row">
             <Pick active={type === 'phone'} onClick={() => setType('phone')}>
-              手机 / 平板
+              {copy("手机 / 平板")}
             </Pick>
             <Pick active={type === 'pc'} onClick={() => setType('pc')}>
-              电脑
+              {copy("电脑")}
             </Pick>
           </div>
           <div className="row input-row">
             <input
-              placeholder="设备名称"
-              aria-label="设备名称"
+              placeholder={copy("设备名称")}
+              aria-label={copy("设备名称")}
               value={name}
               maxLength={50}
               onChange={(e) => setName(e.target.value)}
             />
             <button className="btn primary" disabled={!name.trim() || busy} onClick={add}>
-              登记设备
+              {copy("登记设备")}
             </button>
           </div>
         </details>
@@ -415,7 +416,7 @@ function Panel({ initial }: { initial: SettingsData }) {
       e.returnValue = true;
     };
     const guard = (e: Event) => {
-      if (!confirm(freshDevice ? '新设备密钥仅显示一次，确认已保存并离开？' : '修改还没有保存，确认离开？'))
+      if (!confirm(freshDevice ? copy("新设备密钥仅显示一次，确认已保存并离开？") : copy("修改还没有保存，确认离开？")))
         e.preventDefault();
     };
     window.addEventListener('beforeunload', warn);
@@ -428,17 +429,17 @@ function Panel({ initial }: { initial: SettingsData }) {
   const save = async () => {
     if (!dirty || busy) return;
     if (Object.values(s).some((v) => typeof v === 'number' && !Number.isFinite(v))) {
-      setError('请补全数值');
+      setError(copy("请补全数值"));
       return;
     }
     const ranges: [keyof SettingsData, number, number, string][] = [
-      ['away_threshold_ms', 30000, 3600000, '交互窗口应为 0.5–60 分钟'],
-      ['hard_timeout_ms', 60000, 86400000, '离开时间应为 1–1440 分钟'],
-      ['refresh_seconds', 1, 60, '同步间隔应为 1–60 秒'],
-      ['pc_sample_ms', 1000, 60000, '电脑采样应为 1–60 秒'],
-      ['pc_upload_ms', 3000, 300000, '电脑上传应为 3–300 秒'],
-      ['phone_location_ms', 60000, 1800000, '定位间隔应为 1–30 分钟'],
-      ['location_motion_hold_ms', 30000, 1800000, '运动保持应为 0.5–30 分钟'],
+      ['away_threshold_ms', 30000, 3600000, copy("交互窗口应为 0.5–60 分钟")],
+      ['hard_timeout_ms', 60000, 86400000, copy("离开时间应为 1–1440 分钟")],
+      ['refresh_seconds', 1, 60, copy("同步间隔应为 1–60 秒")],
+      ['pc_sample_ms', 1000, 60000, copy("电脑采样应为 1–60 秒")],
+      ['pc_upload_ms', 3000, 300000, copy("电脑上传应为 3–300 秒")],
+      ['phone_location_ms', 60000, 1800000, copy("定位间隔应为 1–30 分钟")],
+      ['location_motion_hold_ms', 30000, 1800000, copy("运动保持应为 0.5–30 分钟")],
     ];
     for (const [key, min, max, reason] of ranges) {
       const value = Number(s[key]);
@@ -448,14 +449,14 @@ function Panel({ initial }: { initial: SettingsData }) {
       }
     }
     if (s.hard_timeout_ms < s.away_threshold_ms) {
-      setError('离开时间不能短于交互窗口');
+      setError(copy("离开时间不能短于交互窗口"));
       return;
     }
     if (
       s.stealth_schedule &&
       (!s.stealth_schedule.start || !s.stealth_schedule.end || s.stealth_schedule.start === s.stealth_schedule.end)
     ) {
-      setError('请设置不同的起止时间');
+      setError(copy("请设置不同的起止时间"));
       return;
     }
     setBusy(true);
@@ -464,7 +465,7 @@ function Panel({ initial }: { initial: SettingsData }) {
       set(next);
       setSaved(next);
       setError('');
-      setNotice('已保存，采集端将在下次同步时生效');
+      setNotice(copy("已保存，采集端将在下次同步时生效"));
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -476,7 +477,7 @@ function Panel({ initial }: { initial: SettingsData }) {
   const sch = s.stealth_schedule;
   return (
     <>
-      <div className="page-heading"><h1>设置</h1></div>
+      <div className="page-heading"><h1>{copy("设置")}</h1></div>
       <div className="settings">
         <div className="settings-menu card">
           {choices.map(([id, name]) => (
@@ -485,7 +486,7 @@ function Panel({ initial }: { initial: SettingsData }) {
               aria-pressed={tab === id}
               onClick={() => {
                 if (tab === id) return;
-                if (freshDevice && !confirm('新设备密钥仅显示一次，确认已保存？')) return;
+                if (freshDevice && !confirm(copy("新设备密钥仅显示一次，确认已保存？"))) return;
                 setFreshDevice(false);
                 setParams(id === 'status' ? {} : { tab: id }, { replace: true });
                 setNotice('');
@@ -493,7 +494,7 @@ function Panel({ initial }: { initial: SettingsData }) {
               }}
             >
               <Icon name={id} />
-              {name}
+              {copy(name)}
             </button>
           ))}
         </div>
@@ -503,15 +504,15 @@ function Panel({ initial }: { initial: SettingsData }) {
             {tab === 'status' && (
               <>
                 <Block
-                  title="交互与离开"
-                  note="交互窗口决定实时状态和复盘里的交互估算。超出窗口显示空闲，超过离开时间后不再显示为主活动。"
+                  title={copy("交互与离开")}
+                  note={copy("交互窗口决定实时状态和复盘里的交互估算。超出窗口显示空闲，超过离开时间后不再显示为主活动。")}
                 >
                   <div className="pick-row">
                     {(
                       [
-                        [1, 8, '灵敏'],
-                        [3, 15, '标准'],
-                        [5, 30, '宽松'],
+                        [1, 8, copy("灵敏")],
+                        [3, 15, copy("标准")],
+                        [5, 30, copy("宽松")],
                       ] as const
                     ).map(([a, b, label]) => (
                       <Pick
@@ -519,14 +520,14 @@ function Panel({ initial }: { initial: SettingsData }) {
                         active={s.away_threshold_ms === a * 60000 && s.hard_timeout_ms === b * 60000}
                         onClick={() => timing(a, b)}
                       >
-                        {label} · {a} / {b} 分钟
+                        {label} · {a} / {b} {copy("分钟")}
                       </Pick>
                     ))}
                   </div>
                   <div className="num-fields">
                     <Numeric
-                      label="交互窗口"
-                      unit="分钟"
+                      label={copy("交互窗口")}
+                      unit={copy("分钟")}
                       value={s.away_threshold_ms / 60000}
                       min={0.5}
                       max={60}
@@ -534,8 +535,8 @@ function Panel({ initial }: { initial: SettingsData }) {
                       change={(v) => patch({ away_threshold_ms: v * 60000 })}
                     />
                     <Numeric
-                      label="离开时间"
-                      unit="分钟"
+                      label={copy("离开时间")}
+                      unit={copy("分钟")}
                       value={s.hard_timeout_ms / 60000}
                       min={1}
                       max={1440}
@@ -543,28 +544,28 @@ function Panel({ initial }: { initial: SettingsData }) {
                     />
                   </div>
                 </Block>
-                <Block title="网页同步" note="只影响实时状态页。AI 用量保持手动更新。">
+                <Block title={copy("网页同步")} note={copy("只影响实时状态页。AI 用量保持手动更新。")}>
                   <div className="pick-row">
                     {[3, 5, 15].map((v) => (
                       <Pick key={v} active={s.refresh_seconds === v} onClick={() => patch({ refresh_seconds: v })}>
-                        {v} 秒
+                        {v} {copy("秒")}
                       </Pick>
                     ))}
                   </div>
                   <Numeric
-                    label="同步间隔"
+                    label={copy("同步间隔")}
                     value={s.refresh_seconds}
                     min={1}
                     max={60}
                     change={(v) => patch({ refresh_seconds: v })}
                   />
                 </Block>
-                <Block title="历史记录">
+                <Block title={copy("历史记录")}>
                   <div className="permanent">
                     <Icon name="shield" />
                     <div>
-                      <b>永久保留</b>
-                      <p>活动、心跳、通知、步数和轨迹均保留，不按时间清理。</p>
+                      <b>{copy("永久保留")}</b>
+                      <p>{copy("活动、心跳、通知、步数和轨迹均保留，不按时间清理。")}</p>
                     </div>
                   </div>
                 </Block>
@@ -572,11 +573,11 @@ function Panel({ initial }: { initial: SettingsData }) {
             )}
             {tab === 'shield' && (
               <>
-                <Block title="隐身" note="隐身期间只显示设备状态，隐藏应用、位置和步数。历史记录不受影响。">
-                  <Toggle title="立即隐身" value={s.stealth} onChange={(stealth) => patch({ stealth })} />
+                <Block title={copy("隐身")} note={copy("隐身期间只显示设备状态，隐藏应用、位置和步数。历史记录不受影响。")}>
+                  <Toggle title={copy("立即隐身")} value={s.stealth} onChange={(stealth) => patch({ stealth })} />
                   <Toggle
-                    title="定时隐身"
-                    note="按北京时间每天生效，可跨午夜"
+                    title={copy("定时隐身")}
+                    note={copy("按北京时间每天生效，可跨午夜")}
                     value={!!sch}
                     onChange={(on) => patch({ stealth_schedule: on ? { start: '23:00', end: '07:00' } : null })}
                   />
@@ -584,26 +585,26 @@ function Panel({ initial }: { initial: SettingsData }) {
                     <div className="row">
                       <input
                         type="time"
-                        aria-label="隐身开始"
+                        aria-label={copy("隐身开始")}
                         value={sch.start}
                         onChange={(e) => patch({ stealth_schedule: { ...sch, start: e.target.value } })}
                       />
-                      至
+                      {copy("至")}
                       <input
                         type="time"
-                        aria-label="隐身结束"
+                        aria-label={copy("隐身结束")}
                         value={sch.end}
                         onChange={(e) => patch({ stealth_schedule: { ...sch, end: e.target.value } })}
                       />
                     </div>
                   )}
                 </Block>
-                <Block title="不记录的应用" note="仅影响今后的前台记录，已有历史保留。">
+                <Block title={copy("不记录的应用")} note={copy("仅影响今后的前台记录，已有历史保留。")}>
                   <AppPicker selected={s.blacklist} save={(v) => saveList('blacklist', v)} />
                 </Block>
-                <Block title="联系软件">
+                <Block title={copy("联系软件")}>
                   <Toggle
-                    title="显示运行中的联系软件"
+                    title={copy("显示运行中的联系软件")}
                     value={s.pc_comms_visible}
                     onChange={(pc_comms_visible) => patch({ pc_comms_visible })}
                   />
@@ -625,13 +626,13 @@ function Panel({ initial }: { initial: SettingsData }) {
                   error={devices.error}
                   onPair={setFreshDevice}
                 />
-                <Block title="电脑采集频率" note="手机应用的采样频率在手机端单独设置。">
+                <Block title={copy("电脑采集频率")} note={copy("手机应用的采样频率在手机端单独设置。")}>
                   <div className="pick-row">
                     {(
                       [
-                        [1, 3, '跟手'],
-                        [5, 15, '标准'],
-                        [10, 30, '省电'],
+                        [1, 3, copy("跟手")],
+                        [5, 15, copy("标准")],
+                        [10, 30, copy("省电")],
                       ] as const
                     ).map(([a, b, name]) => (
                       <Pick
@@ -639,20 +640,20 @@ function Panel({ initial }: { initial: SettingsData }) {
                         active={s.pc_sample_ms === a * 1000 && s.pc_upload_ms === b * 1000}
                         onClick={() => pc(a * 1000, b * 1000)}
                       >
-                        {name} · {a} 秒
+                        {name} · {a} {copy("秒")}
                       </Pick>
                     ))}
                   </div>
                   <div className="num-fields">
                     <Numeric
-                      label="采样间隔"
+                      label={copy("采样间隔")}
                       value={s.pc_sample_ms / 1000}
                       min={1}
                       max={60}
                       change={(v) => patch({ pc_sample_ms: v * 1000 })}
                     />
                     <Numeric
-                      label="上传间隔"
+                      label={copy("上传间隔")}
                       value={s.pc_upload_ms / 1000}
                       min={3}
                       max={300}
@@ -664,17 +665,17 @@ function Panel({ initial }: { initial: SettingsData }) {
             )}
             {tab === 'pin' && (
               <>
-                <Block title="位置展示">
+                <Block title={copy("位置展示")}>
                   <Toggle
-                    title="显示位置和轨迹"
-                    note="仅控制展示。关闭采集需在手机上关闭位置检测。"
+                    title={copy("显示位置和轨迹")}
+                    note={copy("仅控制展示。关闭采集需在手机上关闭位置检测。")}
                     value={s.location_visible}
                     onChange={(location_visible) => patch({ location_visible })}
                   />
-                  <p className="hint">优先使用的定位设备</p>
+                  <p className="hint">{copy("优先使用的定位设备")}</p>
                   <div className="pick-row">
                     <Pick active={!s.location_source} onClick={() => patch({ location_source: null })}>
-                      自动选择
+                      {copy("自动选择")}
                     </Pick>
                     {devices.data?.devices
                       .filter((d) => d.type !== 'pc')
@@ -689,7 +690,7 @@ function Panel({ initial }: { initial: SettingsData }) {
                       ))}
                   </div>
                 </Block>
-                <Block title="手机定位频率" note="静止时低频采集，检测到运动后可短时提高频率。需要手机端已授权。">
+                <Block title={copy("手机定位频率")} note={copy("静止时低频采集，检测到运动后可短时提高频率。需要手机端已授权。")}>
                   <div className="pick-row">
                     {[1, 5, 15].map((n) => (
                       <Pick
@@ -697,20 +698,20 @@ function Panel({ initial }: { initial: SettingsData }) {
                         active={s.phone_location_ms === n * 60000}
                         onClick={() => patch({ phone_location_ms: n * 60000 })}
                       >
-                        {n} 分钟
+                        {n} {copy("分钟")}
                       </Pick>
                     ))}
                   </div>
                   <Numeric
-                    label="常规间隔"
-                    unit="分钟"
+                    label={copy("常规间隔")}
+                    unit={copy("分钟")}
                     min={1}
                     max={30}
                     value={s.phone_location_ms / 60000}
                     change={(v) => patch({ phone_location_ms: v * 60000 })}
                   />
                   <Toggle
-                    title="运动时加速"
+                    title={copy("运动时加速")}
                     value={!!s.location_motion_fast_ms}
                     onChange={(on) => patch({ location_motion_fast_ms: on ? 10000 : 0 })}
                   />
@@ -723,13 +724,13 @@ function Panel({ initial }: { initial: SettingsData }) {
                             active={s.location_motion_fast_ms === n * 1000}
                             onClick={() => patch({ location_motion_fast_ms: n * 1000 })}
                           >
-                            {n} 秒
+                            {n} {copy("秒")}
                           </Pick>
                         ))}
                       </div>
                       <Numeric
-                        label="运动停止后保持"
-                        unit="分钟"
+                        label={copy("运动停止后保持")}
+                        unit={copy("分钟")}
                         min={0.5}
                         step={0.5}
                         max={30}
@@ -744,14 +745,14 @@ function Panel({ initial }: { initial: SettingsData }) {
             {tab === 'people' && (
               <Family dirty={dirty} range={<>
                   <Toggle
-                    title="实时状态"
-                    note="包括当前应用、设备状态和已开启的位置展示"
+                    title={copy("实时状态")}
+                    note={copy("包括当前应用、设备状态和已开启的位置展示")}
                     value={s.member_see_live}
                     onChange={(member_see_live) => patch({ member_see_live })}
                   />
                   <Toggle
-                    title="历史复盘"
-                    note="包括应用、窗口标题和已开启的历史轨迹"
+                    title={copy("历史复盘")}
+                    note={copy("包括应用、窗口标题和已开启的历史轨迹")}
                     value={s.member_see_history}
                     onChange={(member_see_history) => patch({ member_see_history })}
                   />
@@ -760,7 +761,7 @@ function Panel({ initial }: { initial: SettingsData }) {
           </fieldset>
           {(dirty || notice || error) && (
             <div className="save-bar card" role="status">
-              <span className={error ? 'error' : ''}>{error || (dirty ? '有未保存的更改' : notice)}</span>
+              <span className={error ? 'error' : ''}>{error || (dirty ? copy("有未保存的更改") : notice)}</span>
               {dirty ? (
                 <div className="row">
                   <button
@@ -771,15 +772,15 @@ function Panel({ initial }: { initial: SettingsData }) {
                       setError('');
                     }}
                   >
-                    还原
+                    {copy("还原")}
                   </button>
                   <button className="btn primary" disabled={busy} onClick={save}>
-                    {busy ? '保存中…' : '保存更改'}
+                    {busy ? copy("保存中…") : copy("保存更改")}
                   </button>
                 </div>
               ) : (
                 <button
-                  aria-label="关闭提示"
+                  aria-label={copy("关闭提示")}
                   className="icon-btn"
                   onClick={() => {
                     setNotice('');
@@ -805,9 +806,9 @@ export default function Settings() {
       <div className="card feedback">
         {error}
         <button className="btn" onClick={retry}>
-          重试
+          {copy("重试")}
         </button>
       </div>
     );
-  return data ? <Panel initial={data} /> : <div className="card skeleton" aria-label="正在读取设置" />;
+  return data ? <Panel initial={data} /> : <div className="card skeleton" aria-label={copy("正在读取设置")} />;
 }

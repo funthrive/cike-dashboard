@@ -1,3 +1,5 @@
+import { bilingual, uiLanguage } from '../locale';
+import { copy } from './../translations';
 import { useRef, useState, type ReactNode, type PointerEvent } from 'react';
 import { AppIcon } from './AppIcon';
 import { Breakdown, TotalsByDevice, type DeviceTime } from './DeviceTime';
@@ -39,7 +41,7 @@ export function Duration({ ms }: { ms: number }) {
   if (ms > 0 && ms < 60000)
     return (
       <>
-        <small>不足</small>1<small>分</small>
+        <small>{bilingual("不足", "< ")}</small>1<small>{bilingual("分", " min")}</small>
       </>
     );
   return (
@@ -47,11 +49,11 @@ export function Duration({ ms }: { ms: number }) {
       {minutes >= 60 && (
         <>
           {Math.floor(minutes / 60)}
-          <small>时</small>
+          <small>{bilingual("时", " hr ")}</small>
         </>
       )}
       {minutes % 60}
-      <small>分</small>
+      <small>{bilingual("分", " min")}</small>
     </>
   );
 }
@@ -107,17 +109,17 @@ export function Hours({
       <div className="chart-caption">
         {value && hour != null ? (
           <span>
-            {pad(hour)}–{pad(hour + 1)} 时　交互 {fmtDur(value.activeMs)} · 前台 {fmtDur(value.foregroundMs)}
+            {pad(hour)}–{pad(hour + 1)}{bilingual(" 时　", " · ")}{copy("交互")} {fmtDur(value.activeMs)} · {copy("前台")} {fmtDur(value.foregroundMs)}
           </span>
         ) : (
           <>
             <span className="legend">
               <i />
-              交互估算
+              {copy("交互估算")}
               <i />
-              前台记录
+              {copy("前台记录")}
             </span>
-            <small>{onSelect ? '选一小时查看明细' : '点柱条查看复盘'}</small>
+            <small>{onSelect ? copy("选一小时查看明细") : copy("点柱条查看复盘")}</small>
           </>
         )}
       </div>
@@ -153,7 +155,7 @@ export function Hours({
       >
         {Array.from({ length: 24 }, (_, i) => {
           const row = sum.hourly[i];
-          const title = `${i} 时，交互 ${fmtDur(row?.activeMs || 0)}，前台 ${fmtDur(row?.foregroundMs || 0)}`;
+          const title = copy("{0} 时，交互 {1}，前台 {2}", [i, fmtDur(row?.activeMs || 0), fmtDur(row?.foregroundMs || 0)]);
           const content = row && (
             <span style={{ height: `${(row.foregroundMs / HOUR) * 100}%`, animationDelay: i * 10 + 'ms' }}>
               <i style={{ height: `${(row.activeMs / (row.foregroundMs || 1)) * 100}%` }} />
@@ -200,13 +202,12 @@ export function Explanation({ sum }: { sum: Summary }) {
     <details className="explain">
       <summary>
         <Icon name="info" size={14} />
-        统计口径
+        {copy("统计口径")}
       </summary>
       <p>
-        前台记录按设备应用合并，同时使用多台只计一次。交互估算只计亮屏、有近期心跳且距上次操作不到{' '}
-        {sum.thresholdMs / 60000} 分钟的前台时间。
+        {copy("前台记录按设备应用合并，同时使用多台只计一次。交互估算只计亮屏、有近期心跳且距上次操作不到 {0} 分钟的前台时间。", [sum.thresholdMs / 60000])}
       </p>
-      <p>电脑按键鼠输入判断，手机依据亮屏和切换应用。阅读、看视频时可能低估。没有记录的时间不代表离开。</p>
+      <p>{copy("电脑使用系统输入计时；手机依赖系统提供的前台交互记录。阅读、看视频时可能低估。没有记录不代表离开。")}</p>
     </details>
   );
 }
@@ -225,32 +226,32 @@ export function Overview({
   return (
     <section className="card overview">
       <div className="section-head">
-        <h2>{onSelect ? '当日概览' : '今日概览'}</h2>
+        <h2>{onSelect ? copy("当日概览") : copy("今日概览")}</h2>
         {onSelect ? (
           <Explanation sum={sum} />
         ) : (
           <Link className="more" to="/history">
-            查看复盘
+            {copy("查看复盘")}
             <Icon name="right" size={15} />
           </Link>
         )}
       </div>
       <div className="metrics">
-        <Metric label="交互估算">
+        <Metric label={copy("交互估算")}>
           <Duration ms={sum.activeMs} />
         </Metric>
-        <Metric label="前台记录">
+        <Metric label={copy("前台记录")}>
           <Duration ms={sum.foregroundMs} />
         </Metric>
         {steps != null ? (
-          <Metric label="步数">
-            {steps.toLocaleString('zh-CN')}
-            <small>步</small>
+          <Metric label={copy("步数")}>
+            {steps.toLocaleString(uiLanguage())}
+            <small>{copy("步")}</small>
           </Metric>
         ) : (
-          <Metric label="前台应用">
+          <Metric label={copy("前台应用")}>
             {new Set(sum.apps.map((a) => a.label)).size}
-            <small>个</small>
+            <small>{bilingual("个", "")}</small>
           </Metric>
         )}
       </div>
@@ -274,18 +275,18 @@ export function Ranking({ sum, compact = false }: { sum: Summary; compact?: bool
   return (
     <section className="card ranking">
       <div className="section-head">
-        <h2>应用排行</h2>
-        <div className="switcher small" aria-label="排行依据">
+        <h2>{copy("应用排行")}</h2>
+        <div className="switcher small" aria-label={copy("排行依据")}>
           <button aria-pressed={!foreground} onClick={() => setForeground(false)}>
-            交互
+            {copy("交互")}
           </button>
           <button aria-pressed={foreground} onClick={() => setForeground(true)}>
-            前台
+            {copy("前台")}
           </button>
         </div>
       </div>
       {!list.length && (
-        <p className="muted empty-line">{foreground ? '还没有前台记录' : '这段时间没有检测到交互'}</p>
+        <p className="muted empty-line">{foreground ? copy("还没有前台记录") : copy("这段时间没有检测到交互")}</p>
       )}
       {list.slice(0, expanded ? undefined : limit).map((a) => {
         const color = appColor(a.label);
@@ -300,13 +301,13 @@ export function Ranking({ sum, compact = false }: { sum: Summary; compact?: bool
               <span className="rank-content">
                 <b>
                   {a.label}
-                  {a.devices?.length > 1 && <small className="multi-count">{a.devices.length} 端</small>}
+                  {a.devices?.length > 1 && <small className="multi-count">{copy("{0}端", [a.devices.length])}</small>}
                 </b>
                 <span className="bar">
                   <i style={{ width: `${(ms(a) / max) * 100}%`, background: color }} />
                 </span>
               </span>
-              <span className="rank-num">{ms(a) > 0 ? fmtDur(ms(a)) : '仅同时使用'}</span>
+              <span className="rank-num">{ms(a) > 0 ? fmtDur(ms(a)) : copy("仅同时使用")}</span>
               <Icon name="right" size={14} />
             </button>
             <div
@@ -319,7 +320,7 @@ export function Ranking({ sum, compact = false }: { sum: Summary; compact?: bool
                     <Breakdown front={foreground} timing={{ ...a, activeMs: a.ms }} />
                   ) : (
                     <span>
-                      交互 {fmtDur(a.ms)} · 前台 {fmtDur(a.foregroundMs)}
+                      {copy("交互")} {fmtDur(a.ms)} · {copy("前台")} {fmtDur(a.foregroundMs)}
                     </span>
                   )}
                   {a.topTitle && a.topTitle !== a.label && <p>{a.topTitle}</p>}
@@ -331,7 +332,7 @@ export function Ranking({ sum, compact = false }: { sum: Summary; compact?: bool
       })}
       {list.length > limit && (
         <button className="more list-more" onClick={() => setExpanded(!expanded)}>
-          {expanded ? '收起' : `查看全部 ${list.length} 个应用`}
+          {expanded ? copy("收起") : copy("查看全部 {0} 个应用", [list.length])}
           <Icon name="down" size={14} />
         </button>
       )}

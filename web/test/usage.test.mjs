@@ -16,12 +16,12 @@ test('totals do not add cached inputs, supplemental components or the original s
   assert.equal(total.cached, 300);
   assert.equal(total.recovered, 120);
   assert.equal(breakdown(total).find(([key]) => key === '无输入输出拆分')[1], 88);
-  assert.equal(units(31_298_454_485), '312.98 亿');
+  assert.equal(units(31_298_454_485, 'zh-CN'), '312.98 亿');
 });
 
 test('the selected date stays in UTC+8 including year boundaries', () => {
   assert.equal(dateKey(Date.parse('2026-12-31T15:59:59.999Z')), '2026-12-31');
   assert.equal(dateKey(Date.parse('2026-12-31T16:00:00Z')), '2027-01-01');
   assert.equal(dateKey(midnight('2027-01-01') - DAY), '2026-12-31');
-  assert.equal(fmtDur(60_000), '1 分');
+  assert.equal(fmtDur(60_000, 'zh-CN'), '1 分');
 });

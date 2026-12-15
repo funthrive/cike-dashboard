@@ -1,3 +1,6 @@
+import { copy } from './translations';
+import { chooseLanguage, type LanguageChoice } from './locale';
+import { useLanguageChoice, useUiLanguage } from './useUiLanguage';
 import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react';
 import { Navigate, NavLink, Link, Route, Routes, useLocation } from 'react-router-dom';
 import { api, TZ } from './api';
@@ -7,13 +10,26 @@ import { sceneTone } from './components/sceneWeather';
 import { Brand, Icon, type IconName } from './components/Icon';
 import { Seascape } from './components/Seascape';
 
-const History = lazy(() => import('./pages/History'));
-const Settings = lazy(() => import('./pages/Settings'));
-const AiPage = lazy(() => import('./pages/AiPage'));
+const routes = {
+  '/history': () => import('./pages/History'),
+  '/settings': () => import('./pages/Settings'),
+  '/ai': () => import('./pages/AiPage'),
+};
+const History = lazy(routes['/history']);
+const Settings = lazy(routes['/settings']);
+const AiPage = lazy(routes['/ai']);
+
+// Only warm the public code of the selected, already-authorized tab. All
+// private data remains fetched after navigation by its own guarded endpoint.
+function warmRoute(path: string) {
+  if (Object.hasOwn(routes, path))
+    void routes[path as keyof typeof routes]().catch(() => {});
+}
 const base = import.meta.env.BASE_URL;
 type Identity = {
   user: { name: string; openId: string } | null;
   role?: 'admin' | 'member';
+  authDisabled?: boolean;
   previewMember?: boolean;
   previewMemberName?: string;
   canLive: boolean;
@@ -40,9 +56,9 @@ class PageBoundary extends Component<{ children: ReactNode }, { failed: boolean 
     if (this.state.failed)
       return (
         <div className="card center">
-          页面暂时无法显示，可能已有新版本。
+          {copy("页面暂时无法显示，可能已有新版本。")}
           <button className="btn" onClick={() => location.reload()}>
-            重新加载
+            {copy("重新加载")}
           </button>
         </div>
       );
@@ -50,8 +66,21 @@ class PageBoundary extends Component<{ children: ReactNode }, { failed: boolean 
   }
 }
 
+function syncBrowserColor() {
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (meta) meta.content = getComputedStyle(document.documentElement).backgroundColor;
+}
+
+function shieldIdentity() {
+  const label = document.getElementById('start-label');
+  if (label) label.textContent = copy("正在核对登录状态…");
+  delete document.documentElement.dataset.guestEntry;
+  document.documentElement.dataset.rechecking = '';
+}
+
 function Profile({ me }: { me: Identity }) {
   const [open, setOpen] = useState(false);
+  const language = useLanguageChoice();
   const ref = useRef<HTMLDivElement>(null);
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'system');
   useEffect(() => {
@@ -68,10 +97,10 @@ function Profile({ me }: { me: Identity }) {
       document.removeEventListener('keydown', escape);
     };
   }, []);
-  const name = me.user?.name || '我';
+  const name = me.user?.name || copy("我");
   return (
     <div ref={ref} className="account">
-      <button className="profile" aria-label="账户与外观" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button className="profile" aria-label={copy("账户与外观")} aria-expanded={open} onClick={() => setOpen(!open)}>
         <b>{Array.from(name)[0]}</b>
         <span>{name}</span>
         <Icon name="down" size={14} />
@@ -79,12 +108,12 @@ function Profile({ me }: { me: Identity }) {
       {open && (
         <div className="account-menu card">
           <strong>{name}</strong>
-          <small>{me.previewMember ? '正在预览家人视角' : me.role === 'admin' ? '管理员' : '观察成员'}</small>
-          <div className="switcher" aria-label="外观">
+          <small>{me.previewMember ? copy("正在预览家人视角") : me.role === 'admin' ? copy("管理员") : copy("观察成员")}</small>
+          <div className="switcher" aria-label={copy("外观")}>
             {[
-              ['system', '跟随系统'],
-              ['light', '浅色'],
-              ['dark', '深色'],
+              ['system', copy("跟随系统")],
+              ['light', copy("浅色")],
+              ['dark', copy("深色")],
             ].map(([key, label]) => (
               <button
                 key={key}
@@ -92,6 +121,7 @@ function Profile({ me }: { me: Identity }) {
                 onClick={() => {
                   setTheme(key);
                   document.documentElement.dataset.theme = key;
+                  syncBrowserColor();
                   try {
                     localStorage.setItem('moment-theme', key);
                   } catch {
@@ -99,28 +129,37 @@ function Profile({ me }: { me: Identity }) {
                   }
                 }}
               >
-                {label}
+                {copy(label)}
               </button>
             ))}
           </div>
+          <label className="app-language">
+            {copy("语言")}
+            <select aria-label={copy("语言")} value={language}
+              onChange={event => chooseLanguage(event.currentTarget.value as LanguageChoice)}>
+              <option value="system">{copy("随系统")}</option>
+              <option value="zh-CN">简体中文</option>
+              <option value="en">English</option>
+            </select>
+          </label>
           {me.role === 'admin' && (
             <Link to="/settings?tab=people" onClick={(e) => {
               if (!window.dispatchEvent(new Event('before-navigate', { cancelable: true }))) e.preventDefault();
               else setOpen(false);
             }}>
               <Icon name="eye" />
-              选择家人视角
+              {copy("选择家人视角")}
             </Link>
           )}
           {me.previewMember && (
             <a href={base + 'auth/preview-member/exit'}>
               <Icon name="eye" />
-              退出预览
+              {copy("退出预览")}
             </a>
           )}
           <a href={base + 'auth/logout'}>
             <Icon name="logout" />
-            退出登录
+            {copy("退出登录")}
           </a>
         </div>
       )}
@@ -128,7 +167,20 @@ function Profile({ me }: { me: Identity }) {
   );
 }
 
-function Welcome({ failed, retry }: { failed: boolean; retry: () => void }) {
+function Welcome({ failed, retry, retrying }: { failed: boolean; retry: () => void; retrying: boolean }) {
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => {
+    if (!leaving) return;
+    // If the browser cancels navigation, the sign-in control must not
+    // stay disabled. This only re-enables the link; it never retries OAuth.
+    const returned = () => setLeaving(false);
+    const timer = window.setTimeout(returned, 8000);
+    window.addEventListener('pageshow', returned);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('pageshow', returned);
+    };
+  }, [leaving]);
   const h = new Date(Date.now() + TZ).getUTCHours();
   const night = h >= 18 || h < 6;
   return (
@@ -139,22 +191,27 @@ function Welcome({ failed, retry }: { failed: boolean; retry: () => void }) {
           <Brand />
         </div>
         <div className="signin">
-          <h1>{failed ? '暂时连不上此刻' : '欢迎回来'}</h1>
-          <p>{failed ? '请检查网络连接后重试。' : '登录后查看设备状态、活动记录与每日轨迹。'}</p>
+          <h1>{failed ? copy("暂时无法确认登录状态") : copy("欢迎回来")}</h1>
+          <p>{failed ? copy("请检查网络连接后重试。") : copy("登录后查看设备状态、活动记录与每日轨迹。")}</p>
           {failed ? (
-            <button className="btn primary" onClick={retry}>
-              重新连接
+            <button className="btn primary" onClick={retry} disabled={retrying} aria-busy={retrying}>
+              {retrying ? copy("正在核对登录状态…") : copy("重新连接")}
               <Icon name="refresh" />
             </button>
           ) : (
-            <a className="btn primary" href={base + 'auth/login'}>
-              使用飞书登录
+            <a className="btn primary" href={base + 'auth/login'} aria-busy={leaving}
+              onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                if (leaving) event.preventDefault();
+                else setLeaving(true);
+              }}>
+              {leaving ? copy("正在打开飞书…") : copy("使用飞书登录")}
               <Icon name="arrow" />
             </a>
           )}
           <small>
             <Icon name="shield" size={15} />
-            仅限本人和已授权的家人
+            {copy("仅限本人和已授权的家人")}
           </small>
         </div>
       </section>
@@ -163,9 +220,14 @@ function Welcome({ failed, retry }: { failed: boolean; retry: () => void }) {
 }
 
 export default function App() {
+  const locale = useUiLanguage();
   const [me, setMe] = useState<Identity | null>(null);
-  const [failed, setFailed] = useState(false);
+  // A second failed check after a bfcache restore must still commit a
+  // fresh public error screen and lift the privacy shield.
+  const [failures, setFailures] = useState(0);
+  const failed = failures > 0;
   const [attempt, setAttempt] = useState(0);
+  const [retrying, setRetrying] = useState(false);
   const path = useLocation().pathname;
   const onStatus = path === '/';
   const weatherScope = me?.canLive && me.user ? JSON.stringify([me.user.openId, me.role, !!me.previewMember]) : null;
@@ -186,31 +248,54 @@ export default function App() {
   const tone = weather.appearance.label ? sceneTone(weather.appearance) : 'neutral';
   useLayoutEffect(() => {
     document.documentElement.dataset.siteWeatherTone = tone;
+    syncBrowserColor();
+    const dark = window.matchMedia('(prefers-color-scheme: dark)');
+    dark.addEventListener('change', syncBrowserColor);
+    return () => dark.removeEventListener('change', syncBrowserColor);
   }, [tone]);
+  const guestEntry = !failed && me?.user === null && me.authDisabled === false
+    && me.canLive === false && me.canHistory === false && me.canAiUsage !== true;
+  useLayoutEffect(() => {
+    if (!me && !failures) return;
+    // Uncover a restored document only after the new identity is committed.
+    delete document.documentElement.dataset.rechecking;
+    if (guestEntry) document.documentElement.dataset.guestEntry = '';
+    else delete document.documentElement.dataset.guestEntry;
+  }, [me, failures, guestEntry]);
   useEffect(() => {
     let active = true,
       ticket = 0;
     let refreshing = false;
     let first = true;
+    let request: AbortController | undefined;
     const refresh = async () => {
       if (refreshing) return;
       refreshing = true;
       const n = ++ticket;
       const early = first && attempt === 0 ? initialIdentity : undefined;
       first = false;
+      const controller = new AbortController();
+      request = controller;
+      const timeout = window.setTimeout(() => controller.abort(), 10_000);
       try {
-        const preloaded = await early;
+        const value = early ? await early : await api<Identity>('/auth/me', { signal: controller.signal });
         if (!active || n !== ticket) return;
         if (early) initialIdentity = undefined;
-        const value = preloaded ?? await api<Identity>('/auth/me');
-        if (active && n === ticket) {
-          setMe(value);
-          setFailed(false);
-        }
+        if (!value || typeof value.canLive !== 'boolean' || typeof value.canHistory !== 'boolean')
+          throw new Error('No verified identity');
+        setMe(value);
+        setFailures(0);
       } catch {
-        if (active && n === ticket) setFailed(true);
+        if (active && n === ticket) {
+          if (document.documentElement.hasAttribute('data-rechecking')) setMe(null);
+          setFailures((n) => n + 1);
+        }
       } finally {
-        refreshing = false;
+        window.clearTimeout(timeout);
+        if (active && n === ticket) {
+          refreshing = false;
+          setRetrying(false);
+        }
       }
     };
     const visible = () => {
@@ -218,13 +303,22 @@ export default function App() {
     };
     // Initial mount already checks identity. pageshow only needs to revalidate
     // a document restored from the back-forward cache.
+    const suspend = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      shieldIdentity();
+      ++ticket;
+      request?.abort();
+      refreshing = false;
+    };
     const restored = (event: PageTransitionEvent) => {
       if (event.persisted) visible();
     };
     const end = () => {
       ++ticket;
-      setMe({ user: null, canLive: false, canHistory: false });
-      setFailed(false);
+      request?.abort();
+      refreshing = false;
+      setMe({ user: null, authDisabled: false, canLive: false, canHistory: false });
+      setFailures(0);
     };
     void refresh();
     document.addEventListener('visibilitychange', visible);
@@ -232,8 +326,11 @@ export default function App() {
     window.addEventListener('session-ended', end);
     window.addEventListener('online', visible);
     window.addEventListener('pageshow', restored);
+    window.addEventListener('pagehide', suspend);
     return () => {
       active = false;
+      request?.abort();
+      window.removeEventListener('pagehide', suspend);
       document.removeEventListener('visibilitychange', visible);
       window.removeEventListener('access-changed', refresh);
       window.removeEventListener('session-ended', end);
@@ -241,10 +338,10 @@ export default function App() {
       window.removeEventListener('pageshow', restored);
     };
   }, [attempt]);
+  useEffect(() => { window.scrollTo(0, 0); }, [path]);
   useEffect(() => {
-    window.scrollTo(0, 0);
-    document.title = `${menu.find((m) => m[0] === path)?.[2] || '状态'} · 此刻`;
-  }, [path]);
+    document.title = copy("{0} · 此刻", [copy(menu.find((m) => m[0] === path)?.[2] || '状态')]);
+  }, [path, locale]);
   const verifyMemberAccess = !!me?.previewMember || (path === '/ai' && me?.role === 'member' && me.canAiUsage === true);
   useEffect(() => {
     if (!verifyMemberAccess) return;
@@ -253,18 +350,16 @@ export default function App() {
     }, 15000);
     return () => clearInterval(timer);
   }, [verifyMemberAccess]);
-  if (!me && !failed)
-    return (
-      <div className="welcome">
-        <Brand />
-      </div>
-    );
+  // Leave the same public HTML shell in place while checking. It contains
+  // neither previous snapshots nor any assumption about the viewer's role.
+  if ((!me && !failed) || guestEntry) return null;
   if (!me?.user)
     return (
       <Welcome
         failed={failed}
+        retrying={retrying}
         retry={() => {
-          setFailed(false);
+          setRetrying(true);
           setAttempt((n) => n + 1);
         }}
       />
@@ -282,9 +377,9 @@ export default function App() {
   const noAccess = (
     <div className="card center">
       <Icon name="shield" />
-      这一页暂未向你开放。
+      {copy("这一页暂未向你开放。")}
       <button className="btn" onClick={() => setAttempt((n) => n + 1)}>
-        重新检查
+        {copy("重新检查")}
       </button>
     </div>
   );
@@ -303,7 +398,7 @@ export default function App() {
             <Brand />
           </NavLink>
           {visibleMenu.length > 0 && <nav
-            aria-label="主导航"
+            aria-label={copy("主导航")}
             style={
               {
                 '--tab-count': visibleMenu.length,
@@ -319,6 +414,8 @@ export default function App() {
               <NavLink
                 to={url}
                 key={url}
+                onPointerDown={() => warmRoute(url)}
+                onFocus={() => warmRoute(url)}
                 end
                 onClick={(e) => {
                   if (path !== url && !window.dispatchEvent(new Event('before-navigate', { cancelable: true })))
@@ -326,7 +423,7 @@ export default function App() {
                 }}
               >
                 <Icon name={icon} size={19} />
-                {label}
+                {copy(label)}
               </NavLink>
             ))}
           </nav>}
@@ -335,20 +432,20 @@ export default function App() {
       </header>
       {me.previewMember && (
         <div className="preview">
-          {me.previewMemberName ? `正在预览「${me.previewMemberName}」的视角` : '家人视角预览中'} <a href={base + 'auth/preview-member/exit'}>退出预览</a>
+          {me.previewMemberName ? copy("正在预览「{0}」的视角", [me.previewMemberName]) : copy("家人视角预览中")} <a href={base + 'auth/preview-member/exit'}>{copy("退出预览")}</a>
         </div>
       )}
-      <main className="wrap page" key={[me.user.openId, me.role, me.canLive, me.canHistory, canAiUsage].join('/')}>
-        <PageBoundary key={path}>
-          <Suspense fallback={<div className="card skeleton" aria-label="加载中" />}>
+      <main className="wrap page" key={[me.user.openId, me.role, !!me.previewMember, me.canLive, me.canHistory, canAiUsage].join('/')}>
+        <Suspense fallback={<div className="card center" role="status">{copy("正在打开…")}</div>}>
+          <PageBoundary key={path}>
             <Routes>
               <Route path="/" element={me.canLive ? <Status historyAllowed={me.canHistory} weather={weather} reportStatusWeather={reportStatusWeather} /> : homePath !== '/' ? <Navigate to={homePath} replace /> : noAccess} />
               <Route path="/history" element={me.canHistory ? <History liveAllowed={me.canLive} /> : noAccess} />
               <Route path="/ai" element={canAiUsage ? <AiPage shared={!admin} /> : noAccess} />
               <Route path="/settings" element={admin ? <Settings /> : noAccess} />
             </Routes>
-          </Suspense>
-        </PageBoundary>
+          </PageBoundary>
+        </Suspense>
       </main>
     </div>
   );

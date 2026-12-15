@@ -1,3 +1,4 @@
+import { authMessage } from "./ui-language.js";
 import { randomUUID } from 'node:crypto';
 import { config } from './config.js';
 import { signSession } from './util.js';
@@ -5,18 +6,24 @@ import { requestAccess, getIdentity, roleFor, memberSees, canSeeAiUsage, signMem
 
 const SESSION_MS = 30 * 86_400_000;
 
-// C 端失败页：说人话 + 一个大按钮重来；不泄露任何技术细节
-function failPage(reply, baseUrl, title, detail) {
-  return reply.code(200).type('text/html; charset=utf-8')
-    .send(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${title}</title>
-<body style="font-family:system-ui,-apple-system,sans-serif;background:#f6f7f6;margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh">
-<div style="background:#fff;border-radius:16px;padding:32px 24px;max-width:340px;text-align:center;box-shadow:0 2px 12px rgba(0,0,0,.06)">
-  <div style="font-size:40px">🌿</div>
-  <h2 style="margin:12px 0 8px;font-size:19px">${title}</h2>
-  <p style="margin:0 0 24px;color:#667;font-size:14px;line-height:1.6">${detail}</p>
-  <a href="${baseUrl}/auth/login" style="display:block;background:#337049;color:#fff;text-decoration:none;border-radius:10px;padding:13px 0;font-size:16px">重新登录</a>
-</div>`);
+// Keep an interrupted sign-in on a small, usable page. Never reflect the
+// provider's message, authorization URL or a credential in the response.
+function failPage(req, reply, baseUrl, kind, id) {
+  const { lang, title, detail, retry, brand } = authMessage(req, kind, id);
+  return reply.header('Cache-Control', 'private, no-store').header('Referrer-Policy', 'no-referrer')
+    .type('text/html; charset=utf-8')
+    .send(`<!doctype html><html lang="${lang}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#eef2f7"><title>${title} · ${brand}</title>
+<style>
+body{margin:0;display:grid;place-items:center;min-height:100vh;background:#eef2f7;color:#152c4d;font:15px/1.65 system-ui,sans-serif}
+main{box-sizing:border-box;width:min(376px,100% - 32px);padding:30px;border:1px solid #dae3f0;border-radius:22px;background:#f9fbff;box-shadow:0 12px 42px #25426712}
+svg{vertical-align:middle;margin-right:8px}h1{font-size:21px;margin:24px 0 6px}p{margin:0 0 24px;color:#4b607a}
+a{display:block;text-align:center;padding:12px;text-decoration:none;color:white;background:#355f97;border-radius:12px}
+@media(prefers-color-scheme:dark){body{background:#111924;color:#f0f3ff}main{background:#1b2635;border-color:#33435d}p{color:#c3d1e5}}
+</style><main><b><svg aria-hidden="true" width="32" height="32" viewBox="0 0 34 34">
+<rect width="34" height="34" rx="11" fill="#3f6391"/><path d="M6 19h5c2.5-11 10-11 12.5 0H28M8 23h9m4 0h4" fill="none" stroke="white" stroke-width="2.1" stroke-linecap="round"/>
+<circle cx="23" cy="9" r="2.6" fill="#ffe592"/></svg>${brand}</b>
+<h1>${title}</h1><p>${detail}</p><a href="${baseUrl.replace(/\/$/, '')}/auth/login">${retry}</a></main></html>`);
 }
 
 export async function registerAuth(app) {
@@ -43,7 +50,7 @@ export async function registerAuth(app) {
     const { code, state } = req.query ?? {};
     if (!code) {
       // 裸回调（聊天工具链接预览/旧收藏夹），直接引导重登
-      return failPage(reply, config.baseUrl, '登录没完成', '打开的链接不完整，点下面按钮重新登录即可。');
+      return failPage(req, reply, config.baseUrl, 'incomplete');
     }
     if (!state || state !== req.cookies?.ads_state) {
       app.log.info({ hasCookie: !!req.cookies?.ads_state }, 'auth/state mismatch');
@@ -59,12 +66,7 @@ export async function registerAuth(app) {
         });
         return reply.redirect(`${config.baseUrl}/auth/login`);
       }
-      return failPage(
-        reply,
-        config.baseUrl,
-        '登录没完成',
-        '登录过程停留太久，或中间换了应用打开。点下面按钮重来一次，这次会很快。'
-      );
+      return failPage(req, reply, config.baseUrl, 'lost');
     }
     const tokenRes = await fetch('https://open.feishu.cn/open-apis/authen/v2/oauth/token', {
       method: 'POST',
@@ -90,14 +92,7 @@ export async function registerAuth(app) {
         'auth/token exchange failed'
       );
       const stale = /invalid_grant|used once|expired/i.test(`${tok.error} ${tok.error_description ?? ''}`);
-      return failPage(
-        reply,
-        config.baseUrl,
-        stale ? '登录凭证过期了' : '飞书登录没有完成',
-        stale
-          ? '授权页停留太久或被重复打开，凭证失效了。点下面按钮重来一次即可。'
-          : '不知道哪里出了问题，点下面按钮再试一次；还是不行的话请告诉管理员。'
-      );
+      return failPage(req, reply, config.baseUrl, stale ? 'expired' : 'provider');
     }
     let u = {};
     try {
@@ -107,15 +102,10 @@ export async function registerAuth(app) {
       const uj = await uRes.json();
       u = uj.data ?? {};
     } catch {
-      return failPage(reply, config.baseUrl, '没能拿到你的飞书身份', '网络抖了一下，点下面按钮再试一次。');
+      return failPage(req, reply, config.baseUrl, 'identityOffline');
     }
     if (!u.open_id) {
-      return failPage(
-        reply,
-        config.baseUrl,
-        '没能拿到你的飞书身份',
-        '请确认登录用的是你本人的飞书账号，再试一次。'
-      );
+      return failPage(req, reply, config.baseUrl, 'identityMissing');
     }
     const user = { openId: u.open_id, name: u.name, email: u.email };
     const role = roleFor(user);
@@ -123,12 +113,7 @@ export async function registerAuth(app) {
       const requestId = requestAccess(user);
       reply.clearCookie('ads_state', { path: '/' });
       reply.clearCookie('ads_retry', { path: '/' });
-      return failPage(
-        reply,
-        config.baseUrl,
-        '等待主人确认',
-        `申请编号 ${requestId}。请主人在 15 分钟内到「设置 · 家人」确认，通过后重新登录。`
-      );
+      return failPage(req, reply, config.baseUrl, 'pending', requestId);
     }
     // 显示名优先用管理员设置的备注名（memberNames），其次才是飞书资料名
     user.name = config.memberNames[user.openId] || user.name;
@@ -165,12 +150,12 @@ export async function registerAuth(app) {
     reply.header('Cache-Control', 'private, no-store').header('Referrer-Policy', 'no-referrer');
     const p = getIdentity(req);
     if (!p || p.role !== 'admin' || req.headers['sec-fetch-site'] === 'cross-site') {
-      return failPage(reply, config.baseUrl, '这是管理员的预览入口', '请先用管理员账号登录，再打开这个链接。');
+      return failPage(req, reply, config.baseUrl, 'previewAdmin');
     }
     const member = req.query?.member;
     const cookie = member === undefined ? '1' : signMemberPreview(req, member);
     if (!cookie) {
-      return failPage(reply, config.baseUrl, '这位家人目前不可预览', '回到设置，重新选择已授权的家人。');
+      return failPage(req, reply, config.baseUrl, 'previewMissing');
     }
     reply.setCookie('ads_as_member', cookie, {
       path: '/',

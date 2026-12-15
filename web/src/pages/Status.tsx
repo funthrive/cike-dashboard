@@ -1,3 +1,4 @@
+import { copy } from './../translations';
 import { Nearby } from '../components/Nearby';
 import { AppIcon } from '../components/AppIcon';
 import { lazy, startTransition, Suspense, useEffect, useLayoutEffect, useState, type CSSProperties } from 'react';
@@ -57,12 +58,12 @@ function Devices({ cur }: { cur: Current }) {
   return (
     <section className="card devices">
       <div className="section-head">
-        <h2>我的设备</h2>
+        <h2>{copy("我的设备")}</h2>
         <span className="muted">
-          {online} / {cur.devices.length} 在线
+          {online} / {cur.devices.length} {copy("在线")}
         </span>
       </div>
-      {!cur.devices.length && <p className="empty-line muted">还没有设备上报</p>}
+      {!cur.devices.length && <p className="empty-line muted">{copy("还没有设备上报")}</p>}
       {cur.devices
         .slice()
         .sort(
@@ -84,24 +85,24 @@ function Devices({ cur }: { cur: Current }) {
                   )}
                   {d.state === 'offline'
                     ? d.hbAge != null
-                      ? '上次联络 · ' + ago(d.hbAge)
-                      : '暂无心跳'
+                      ? (copy("上次联络 ·") + " ") + ago(d.hbAge)
+                      : copy("暂无心跳")
                     : d.state === 'screen-off'
-                      ? '屏幕已关闭'
+                      ? copy("屏幕已关闭")
                       : cur.stealth
-                        ? '隐身中'
-                        : d.appLabel || '暂无前台信息'}
+                        ? copy("隐身中")
+                        : d.appLabel || copy("暂无前台信息")}
                 </span>
               </div>
               <span className="device-state">
                 <i />
-                {labels[d.state] || '未知'}
+                {copy(labels[d.state] || "未知")}
               </span>
             </div>
             {d.id !== cur.primary?.id && d.title && d.state === 'active' && (
               <div className="extra title-line">{d.title}</div>
             )}
-            {!!d.comms?.length && <div className="extra">运行中 · {d.comms.join('、')}</div>}
+            {!!d.comms?.length && <div className="extra">{copy("运行中 ·")} {d.comms.join('、')}</div>}
             {d.notify && (
               <div className="extra">
                 <Icon name="bell" size={13} />
@@ -111,7 +112,7 @@ function Devices({ cur }: { cur: Current }) {
             {d.stepsToday != null && (
               <div className="extra">
                 <Icon name="steps" size={14} />
-                今天 {d.stepsToday.toLocaleString('zh-CN')} 步
+                {copy("今天")} {d.stepsToday.toLocaleString('zh-CN')} {copy("步")}
               </div>
             )}
           </div>
@@ -134,18 +135,18 @@ function Hero({
   const away = cur.status === 'away';
   const online = cur.devices.some((d) => d.state !== 'offline');
   const title = cur.stealth
-    ? '隐身中'
+    ? copy("隐身中")
     : !online
-      ? '设备离线'
+      ? copy("设备离线")
       : away
-        ? '已离开'
-        : p?.appLabel || (p?.state === 'idle' ? '暂时空闲' : '使用中');
+        ? copy("已离开")
+        : p?.appLabel || (p?.state === 'idle' ? copy("暂时空闲") : copy("使用中"));
   const subtitle = cur.stealth
-    ? '仅显示设备状态'
+    ? copy("仅显示设备状态")
     : !online
-      ? '等待设备重新连接'
+      ? copy("等待设备重新连接")
       : away
-        ? '近期没有检测到操作'
+        ? copy("近期没有检测到操作")
         : p?.title && p.title.toLowerCase() !== title.toLowerCase()
           ? p.title
           : '';
@@ -158,8 +159,8 @@ function Hero({
       <div className="hero-copy">
         <div className="hero-source">
           <Icon name={p ? deviceIcon(p) : cur.stealth ? 'hide' : night ? 'moon' : 'sun'} />
-          {p?.name || '当前状态'}
-          {p && <span className="hero-pill">{stale ? '上次同步' : labels[p.state]}</span>}
+          <span className="hero-source-name" title={p?.name}>{p?.name || copy("当前状态")}</span>
+          {p && <span className="hero-pill">{stale ? copy("上次同步") : copy(labels[p.state] ?? "未知")}</span>}
         </div>
         <h2 title={title} key={p?.app || title}>
           {p?.appLabel && !cur.stealth && online && !away && <AppIcon hash={p.icon} label={p.appLabel} size={36} />}
@@ -172,32 +173,32 @@ function Hero({
         )}
         <div className="hero-foot">
           {stale ? (
-            '连接已中断，显示上次记录'
+            copy("连接已中断，显示上次记录")
           ) : cur.stealth ? (
-            '应用与位置已隐藏'
+            copy("应用与位置已隐藏")
           ) : p?.state === 'idle' ? (
             p.inputAge == null ? (
-              '未收到交互信号'
+              copy("未收到交互信号")
             ) : (
-              ago(p.inputAge) + '有操作'
+              copy("{0}有操作", [ago(p.inputAge)])
             )
           ) : p?.activitySince ? (
             <>
               <Icon name="clock" size={15} />
-              前台已持续 {fmtDur(Math.max(0, now - p.activitySince))}
+              {copy("前台已持续 {0}", [fmtDur(Math.max(0, now - p.activitySince))])}
             </>
           ) : p ? (
-            '等待应用上报'
+            copy("等待应用上报")
           ) : online ? (
-            '设备仍有连接'
+            copy("设备仍有连接")
           ) : (
-            '暂无实时数据'
+            copy("暂无实时数据")
           )}
         </div>
         <div className="hero-weather-slot" aria-hidden={weather.label ? undefined : true}>
           {labelChanged && previousWeather?.label && (
             <div className="hero-weather-reading weather-fade-out" aria-hidden="true" key={JSON.stringify([previousWeather.city, previousWeather.label])}>
-              {previousWeather.city ? previousWeather.city + ' · ' : ''}{previousWeather.label}
+              {previousWeather.city ? previousWeather.city + ' · ' : ''}{copy(previousWeather.label)}
             </div>
           )}
           {weather.label && (
@@ -206,7 +207,7 @@ function Hero({
               key={JSON.stringify([weather.city, weather.label])}
               title={[weather.city, weather.label].filter(Boolean).join(' · ')}
             >
-              {weather.city ? weather.city + ' · ' : ''}{weather.label}
+              {weather.city ? weather.city + ' · ' : ''}{copy(weather.label)}
             </div>
           )}
         </div>
@@ -409,15 +410,15 @@ export default function Status({ historyAllowed, weather: sharedWeather, reportS
     <>
       <div className="page-heading">
         <div>
-          <h1>实时状态</h1>
+          <h1>{copy("实时状态")}</h1>
           <span className="date-label">{fmtDay(clock)}</span>
         </div>
         <div className="sync">
           <span className={'live-dot' + (offline || denied ? ' bad' : '')} />
-          {denied ? '权限变更' : offline ? '正在重连' : loading ? '正在同步' : `${fmtClock(last)} 已同步`}
+          {denied ? copy("权限变更") : offline ? copy("正在重连") : loading ? copy("正在同步") : copy("{0} 已同步", [fmtClock(last)])}
           <button
             className={'icon-btn' + (loading ? ' spinning' : '')}
-            aria-label="立即刷新"
+            aria-label={copy("立即刷新")}
             onClick={refresh}
             disabled={loading}
           >
@@ -428,13 +429,13 @@ export default function Status({ historyAllowed, weather: sharedWeather, reportS
       {!cur ? (
         denied || offline ? (
           <div className="card center">
-            {denied ? '暂时无法查看当前状态' : '无法连接，正在重试'}
+            {denied ? copy("暂时无法查看当前状态") : copy("无法连接，正在重试")}
             <button className="btn" onClick={refresh}>
-              重试
+              {copy("重试")}
             </button>
           </div>
         ) : (
-          <div className="card skeleton" aria-label="连接中" />
+          <div className="card skeleton" aria-label={copy("连接中")} />
         )
       ) : (
         <div className="dashboard">
@@ -453,7 +454,7 @@ export default function Status({ historyAllowed, weather: sharedWeather, reportS
                 <div className="card feedback">
                   {err}
                   <button className="btn" onClick={refresh}>
-                    重试
+                    {copy("重试")}
                   </button>
                 </div>
               ) : (
@@ -473,7 +474,7 @@ export default function Status({ historyAllowed, weather: sharedWeather, reportS
             {cur.ai && (
               <div className="card row">
                 <Icon name="ai" />
-                AI {cur.ai.status === 'generating' ? '正在生成' : '正在执行任务'}
+                AI {cur.ai.status === 'generating' ? copy("正在生成") : copy("正在执行任务")}
               </div>
             )}
           </div>

@@ -1,5 +1,6 @@
+import { copy } from './translations';
 import { useEffect, useState } from 'react';
-import { api, errorText } from './api';
+import { api, errorKey } from './api';
 
 // State belongs to a single path. Never show the previous day under a new date.
 export function useResource<T>(path: string | null) {
@@ -16,7 +17,7 @@ export function useResource<T>(path: string | null) {
         if (active) setState({ key, data });
       })
       .catch((e) => {
-        if (active) setState({ key, error: controller.signal.aborted ? '加载超时，请重试' : errorText(e) });
+        if (active) setState({ key, error: controller.signal.aborted ? "加载超时，请重试" : errorKey(e) });
       })
       .finally(() => clearTimeout(timeout));
     return () => {
@@ -27,7 +28,7 @@ export function useResource<T>(path: string | null) {
   }, [path, key]);
   return {
     data: state?.key === key ? state.data : undefined,
-    error: state?.key === key ? state.error : undefined,
+    error: state?.key === key && state.error ? copy(state.error) : undefined,
     retry: () => setRevision((n) => n + 1),
   };
 }

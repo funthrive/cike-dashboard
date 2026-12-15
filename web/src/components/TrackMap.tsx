@@ -1,3 +1,4 @@
+import { copy } from './../translations';
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -8,10 +9,10 @@ export type { Track } from '../track';
 
 function stayText(stay: TrackStay, full = false) {
   const visits = full ? stay.visits : stay.visits.slice(0, 4);
-  const title = stay.visits.length > 1 ? `停留 ${stay.visits.length} 次 · 合计${fmtDur(stay.durationMs)}` : '';
-  const periods = visits.map((v) => `${fmtClock(v.start)}–${fmtClock(v.end)} · 停留${fmtDur(v.end - v.start)}`);
+  const title = stay.visits.length > 1 ? copy("停留 {0} 次 · 合计{1}", [stay.visits.length, fmtDur(stay.durationMs)]) : '';
+  const periods = visits.map((v) => copy("{0}–{1} · 停留{2}", [fmtClock(v.start), fmtClock(v.end), fmtDur(v.end - v.start)]));
   const more =
-    !full && stay.visits.length > visits.length ? `另有 ${stay.visits.length - visits.length} 次，点击查看` : '';
+    !full && stay.visits.length > visits.length ? copy("另有 {0} 次，点击查看", [stay.visits.length - visits.length]) : '';
   return [title, ...periods, more].filter(Boolean).join('<br>');
 }
 
@@ -44,7 +45,7 @@ export default function TrackMap({ track }: { track: Track }) {
         L.polyline(latlngs, { color: '#fff', weight: 7, opacity: 0.82, smoothFactor: 1.2 }).addTo(map);
         L.polyline(latlngs, { color: '#3370ff', weight: 4, opacity: 0.92, smoothFactor: 1.2 })
           .addTo(map)
-          .bindTooltip(`${fmtClock(first.ts)}–${fmtClock(last.ts)} · 连续轨迹`);
+          .bindTooltip(copy("{0}–{1} · 连续轨迹", [fmtClock(first.ts), fmtClock(last.ts)]));
       } else {
         L.circleMarker([first.lat, first.lng], {
           radius: 3,
@@ -98,12 +99,12 @@ export default function TrackMap({ track }: { track: Track }) {
         marker.bindTooltip(text + (stay ? '<br>' + stayText(stay) : ''));
         if (stay) marker.bindPopup(text + '<br>' + stayText(stay, true), { maxHeight: 180, maxWidth: 300 });
       };
-      if (!sameEndpoint) endpoint(first, `开始 · ${fmtClock(first.ts)}`, '#fff', '#1a7f4b');
+      if (!sameEndpoint) endpoint(first, copy("开始 · {0}", [fmtClock(first.ts)]), '#fff', '#1a7f4b');
       endpoint(
         last,
         sameEndpoint
-          ? `开始 · ${fmtClock(first.ts)} · 结束 · ${fmtClock(last.ts)}`
-          : `结束 · ${fmtClock(last.ts)}`,
+          ? copy("开始 · {0} · 结束 · {1}", [fmtClock(first.ts), fmtClock(last.ts)])
+          : copy("结束 · {0}", [fmtClock(last.ts)]),
         sameEndpoint ? '#1a7f4b' : '#fff',
         '#3370ff'
       );
@@ -122,10 +123,10 @@ export default function TrackMap({ track }: { track: Track }) {
 
   const ignored = track.filtered ?? Math.max(0, (track.total ?? track.points.length) - track.points.length);
   const meta = [
-    track.points.length ? `${track.points.length} 个展示点` : null,
-    ignored ? `过滤 ${ignored} 点` : null,
-    track.segments && track.segments > 1 ? `${track.segments} 段连续轨迹` : null,
-    track.stays?.length ? `${track.stays.length} 处停留` : null,
+    track.points.length ? copy("{0} 个展示点", [track.points.length]) : null,
+    ignored ? copy("过滤 {0} 点", [ignored]) : null,
+    track.segments && track.segments > 1 ? copy("{0} 段连续轨迹", [track.segments]) : null,
+    track.stays?.length ? copy("{0} 处停留", [track.stays.length]) : null,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -134,7 +135,7 @@ export default function TrackMap({ track }: { track: Track }) {
     <div className="card loc-card track-card">
       <div className="section-head">
         <h2>
-          当日轨迹 <small>{track.deviceName}</small>
+          {copy("当日轨迹")} <small>{track.deviceName}</small>
         </h2>
         <span className="muted" style={{ fontSize: 12 }}>
           {meta}
@@ -154,18 +155,18 @@ export default function TrackMap({ track }: { track: Track }) {
         <div className="track-note">
           <span>
             <i className="track-key route" />
-            连续轨迹
+            {copy("连续轨迹")}
           </span>
           <span>
             <i className="track-key stay" />
-            停留
+            {copy("停留")}
           </span>
-          <span>断档处不连线 · 地图 © 高德</span>
+          <span>{copy("断档处不连线 · 地图 © 高德")}</span>
         </div>
       ) : (
         <div className="track-empty">
-          <b>这天的定位精度不足，已不画路线</b>
-          <span>与其把漂移点乱连起来，不如明确留空。</span>
+          <b>{copy("这天的定位精度不足，已不画路线")}</b>
+          <span>{copy("与其把漂移点乱连起来，不如明确留空。")}</span>
         </div>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { startupMessage } from './ui-language.js';
 import Fastify from 'fastify';
 import cookie from '@fastify/cookie';
 import fastifyStatic from '@fastify/static';
@@ -58,7 +59,7 @@ if (existsSync(webDist)) {
     reply.code(404).send({ error: 'not found' });
   });
 } else {
-  app.log.warn('web/dist 不存在，网页未托管（开发期请用 vite dev server）');
+  app.log.warn(startupMessage('dist'));
 }
 
 // Personal archive: retain all historical records. No periodic pruning.

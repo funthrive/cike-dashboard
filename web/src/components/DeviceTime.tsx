@@ -1,3 +1,5 @@
+import { bilingual } from '../locale';
+import { copy } from './../translations';
 import { useState } from 'react';
 import { Icon } from './Icon';
 import './DeviceTime.css';
@@ -31,9 +33,9 @@ function time(ms: number) {
     h = Math.floor(n / 3600),
     m = Math.floor((n % 3600) / 60),
     s = n % 60;
-  if (ms === 0) return '0 秒';
-  if (ms < 1000) return '不到 1 秒';
-  return (h ? h + ' 时 ' : '') + (m ? m + ' 分 ' : '') + (s ? s + ' 秒' : '') || '0 秒';
+  if (ms === 0) return copy("0 秒");
+  if (ms < 1000) return copy("不到 1 秒");
+  return (h ? h + bilingual(' 时 ', ' hr ') : '') + (m ? m + bilingual(' 分 ', ' min ') : '') + (s ? s + (" " + copy("秒")) : '') || copy("0 秒");
 }
 
 export function Breakdown({ timing, front, full = false }: { timing: Timing; front: boolean; full?: boolean }) {
@@ -49,12 +51,12 @@ export function Breakdown({ timing, front, full = false }: { timing: Timing; fro
   return (
     <div className="breakdown">
       <div className="device-key">
-        <span>{front ? '前台记录' : '交互估算'}</span>
+        <span>{front ? copy("前台记录") : copy("交互估算")}</span>
         <span>
           <i />
-          计入{full ? '总时长' : '排行'}
+          {full ? copy("计入总时长") : copy("计入排行")}
           <i />
-          重叠未计
+          {copy("重叠未计")}
         </span>
       </div>
       {data.map((d) => (
@@ -69,7 +71,7 @@ export function Breakdown({ timing, front, full = false }: { timing: Timing; fro
               {raw(d) > credited(d) && <small> / {time(raw(d))}</small>}
             </span>
           </div>
-          <div className="time-track" aria-label={`${d.name}原始${time(raw(d))}，计入${time(credited(d))}`}>
+          <div className="time-track" aria-label={copy("{0}原始{1}，计入{2}", [d.name, time(raw(d)), time(credited(d))])}>
             <span style={{ width: (raw(d) / max) * 100 + '%' }}>
               <i style={{ width: (credited(d) / (raw(d) || 1)) * 100 + '%' }} />
             </span>
@@ -78,27 +80,27 @@ export function Breakdown({ timing, front, full = false }: { timing: Timing; fro
       ))}
       <div className="math-line">
         <div>
-          <span>各端合计</span>
+          <span>{copy("各端合计")}</span>
           <b>{time(sum)}</b>
         </div>
         {deducted > 0 && (
           <div>
-            <span>{full ? '跨端重叠扣除' : '同应用重叠扣除'}</span>
+            <span>{full ? copy("跨端重叠扣除") : copy("同应用重叠扣除")}</span>
             <b>− {time(deducted)}</b>
           </div>
         )}
         {other > 0 && (
           <div>
-            <span>其他应用为主</span>
+            <span>{copy("其他应用为主")}</span>
             <b>− {time(other)}</b>
           </div>
         )}
         <div>
-          <span>{full ? '去重总时长' : '计入排行'}</span>
+          <span>{full ? copy("去重总时长") : copy("计入排行")}</span>
           <b>{time(total)}</b>
         </div>
       </div>
-      {(deducted || other) > 0 && <small>同时使用只计一次，优先计入最近有操作的设备。浅色部分已扣除。</small>}
+      {(deducted || other) > 0 && <small>{copy("同时使用只计一次，优先计入最近有操作的设备。浅色部分已扣除。")}</small>}
     </div>
   );
 }
@@ -112,7 +114,7 @@ export function TotalsByDevice({ timing }: { timing: Timing }) {
   return (
     <div className="device-analysis">
       <button className="split-entry" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span className="split-name">按设备查看</span>
+        <span className="split-name">{copy("按设备查看")}</span>
         <span className="split-track">
           {data.map((d) => (
             <i
@@ -122,17 +124,17 @@ export function TotalsByDevice({ timing }: { timing: Timing }) {
             />
           ))}
         </span>
-        <span className="split-total">{data.length} 台 · 已去重</span>
+        <span className="split-total">{copy("{0} 台 · 已去重", [data.length])}</span>
         <Icon name="down" size={16} />
       </button>
       <div className={'reveal' + (open ? ' open' : '')} inert={!open}>
         <div>
-          <div className="switcher small" aria-label="设备统计依据">
+          <div className="switcher small" aria-label={copy("设备统计依据")}>
             <button aria-pressed={!front} onClick={() => setFront(false)}>
-              交互
+              {copy("交互")}
             </button>
             <button aria-pressed={front} onClick={() => setFront(true)}>
-              前台
+              {copy("前台")}
             </button>
           </div>
           <Breakdown timing={timing} front={front} full />

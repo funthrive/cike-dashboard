@@ -1,3 +1,4 @@
+import { copy } from './../translations';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { errorText } from '../api';
@@ -82,7 +83,7 @@ function PickerSheet({ selected, save, contacts, close }: Options & { close: () 
       else next.set(rawId(name), name);
     }
     if (next.size > limit) {
-      setFailure('超出上限，请先移除部分已选名称');
+      setFailure(copy("超出上限，请先移除部分已选名称"));
       return;
     }
     setDraft(next);
@@ -175,8 +176,8 @@ function PickerSheet({ selected, save, contacts, close }: Options & { close: () 
           }}
         />
         <div className="picker-head">
-          <h2 id="picker-title">{contacts ? '联系软件' : '不记录的应用'}</h2>
-          <button className="icon-btn" aria-label="取消选择" disabled={saving} onClick={cancel}>
+          <h2 id="picker-title">{contacts ? copy("联系软件") : copy("不记录的应用")}</h2>
+          <button className="icon-btn" aria-label={copy("取消选择")} disabled={saving} onClick={cancel}>
             <Icon name="close" />
           </button>
         </div>
@@ -186,8 +187,8 @@ function PickerSheet({ selected, save, contacts, close }: Options & { close: () 
             <input
               type="search"
               ref={input}
-              placeholder={contacts ? '软件名或进程名' : '搜应用、进程名或设备'}
-              aria-label="搜索应用"
+              placeholder={contacts ? copy("软件名或进程名") : copy("搜应用、进程名或设备")}
+              aria-label={copy("搜索应用")}
               autoComplete="off"
               spellCheck={false}
               maxLength={contacts ? 116 : 200}
@@ -202,7 +203,7 @@ function PickerSheet({ selected, save, contacts, close }: Options & { close: () 
             />
             {text && (
               <button
-                aria-label="清空搜索"
+                aria-label={copy("清空搜索")}
                 onClick={() => {
                   setText('');
                   input.current?.focus();
@@ -214,13 +215,13 @@ function PickerSheet({ selected, save, contacts, close }: Options & { close: () 
           </div>
           <div className="filter-tabs">
             {[
-              ['all', '全部'],
-              ['selected', '已选 ' + draft.size],
+              ['all', copy("全部")],
+              ['selected', (copy("已选") + " ") + draft.size],
               ...(contacts
                 ? []
                 : [
-                    ['pc', '电脑'],
-                    ['phone', '移动端'],
+                    ['pc', copy("电脑")],
+                    ['phone', copy("移动端")],
                   ]),
             ].map(([id, label]) => (
               <button key={id} aria-pressed={id === filter} onClick={() => setFilter(id)}>
@@ -229,11 +230,11 @@ function PickerSheet({ selected, save, contacts, close }: Options & { close: () 
             ))}
           </div>
         </div>
-        <div ref={scroller} className="picker-list" aria-label="应用候选">
-          {!data && !error && !contacts && <p role="status">正在读取应用…</p>}
+        <div ref={scroller} className="picker-list" aria-label={copy("应用候选")}>
+          {!data && !error && !contacts && <p role="status">{copy("正在读取应用…")}</p>}
           {error && !contacts && (
             <button className="more" onClick={retry}>
-              重试读取应用
+              {copy("重试读取应用")}
             </button>
           )}
           {visible.map((group) => {
@@ -247,7 +248,7 @@ function PickerSheet({ selected, save, contacts, close }: Options & { close: () 
             const desc =
               [source, names.length > 1 || c.app !== c.label ? names.join(' / ') : '']
                 .filter(Boolean)
-                .join(' · ') || '手动添加';
+                .join(' · ') || copy("手动添加");
             return (
               <button
                 className="picker-item"
@@ -266,7 +267,7 @@ function PickerSheet({ selected, save, contacts, close }: Options & { close: () 
             );
           })}
           {!visible.length && (data || contacts) && (
-            <p>{filter === 'selected' && !term ? '还没有选中应用' : '没有匹配的应用'}</p>
+            <p>{filter === 'selected' && !term ? copy("还没有选中应用") : copy("没有匹配的应用")}</p>
           )}
           {canAdd && (
             <button
@@ -280,7 +281,7 @@ function PickerSheet({ selected, save, contacts, close }: Options & { close: () 
               }}
             >
               <Icon name="plus" />
-              手动添加「{custom}」
+              {copy("手动添加「")}{custom}」
             </button>
           )}
         </div>
@@ -291,20 +292,20 @@ function PickerSheet({ selected, save, contacts, close }: Options & { close: () 
             ) : (
               <>
                 <b>
-                  已选 {draft.size} / {limit}
+                  {copy("已选")} {draft.size} / {limit}
                 </b>
                 <small>
                   {draft.size >= limit
-                    ? '已达到上限'
+                    ? copy("已达到上限")
                     : contacts
-                      ? '按电脑进程匹配'
-                      : '按名称匹配，可在「已选」逐个移除'}
+                      ? copy("按电脑进程匹配")
+                      : copy("按名称匹配，可在「已选」逐个移除")}
                 </small>
               </>
             )}
           </div>
           <button className="btn primary" disabled={saving} onClick={confirm}>
-            {saving ? '保存中…' : changed ? '保存名单' : '完成'}
+            {saving ? copy("保存中…") : changed ? copy("保存名单") : copy("完成")}
           </button>
         </div>
       </div>
@@ -317,7 +318,7 @@ export default function AppPicker(props: Options) {
   const [open, setOpen] = useState(false);
   const [updated, setUpdated] = useState(false);
   const { selected, contacts } = props;
-  const label = contacts ? '管理联系软件' : '搜索和选择应用';
+  const label = contacts ? copy("管理联系软件") : copy("搜索和选择应用");
   return (
     <>
       <button
@@ -335,9 +336,9 @@ export default function AppPicker(props: Options) {
         <span className="picker-label">
           <b>{label}</b>
           <small>
-            {updated ? '已保存 · ' : ''}
-            {selected.length ? '已选 ' + selected.length + ' 项' : '未选择'}
-            {!contacts ? ' · 支持手动添加' : ''}
+            {updated ? (copy("已保存 ·") + " ") : ''}
+            {selected.length ? (copy("已选") + " ") + selected.length + (" " + copy("项")) : copy("未选择")}
+            {!contacts ? (" " + copy("· 支持手动添加")) : ''}
           </small>
         </span>
         <Icon name="right" />

@@ -1,3 +1,5 @@
+import { bilingual } from '../locale';
+import { copy } from './../translations';
 
 export type WeatherCredit = Readonly<{
   source: 'qweather' | 'amap' | 'openweather';
@@ -39,18 +41,18 @@ export function WeatherAttribution({ credit, previous }: { credit: WeatherCredit
   const rows = [credit, !sameWeatherCredit(credit, previous) ? previous : null].filter(row => row !== null);
   if (!rows.length) return null;
   return (
-    <footer className="weather-credit" aria-label="天气数据来源">
+    <footer className="weather-credit" aria-label={copy("天气数据来源")}>
       {rows.map(({ source, entries }, index) => {
         const officialCredit = source === 'qweather' ? entries.find(entry => qweatherLinks.has(entry)) : undefined;
         const otherCredits = entries.filter(entry => entry !== officialCredit);
         return (
           <div className="weather-credit-row" key={source + '-' + index}>
             <span className="weather-credit-line">
-              {source === 'openweather' ? 'Weather data provided by ' : '天气服务由 '}
+              {bilingual('天气服务由 ', 'Weather data provided by ')}
               <a className="weather-credit-provider" href={officialCredit ?? providers[source].link} {...external}>
-                {providers[source].label}
+                {copy(providers[source].label)}
               </a>
-              {source !== 'openweather' && ' 支持'}
+              {bilingual(' 支持', '')}
             </span>
             {otherCredits.map((entry, n) => source === 'qweather' && qweatherLinks.has(entry)
               ? <a key={n} className="weather-credit-note" href={entry} {...external}>{entry}</a>

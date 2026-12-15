@@ -1,3 +1,5 @@
+import { bilingual, uiLanguage } from '../locale';
+import { copy } from './../translations';
 import { useState } from 'react';
 import { appColor, dateKey, DAY, fmtClock, midnight } from '../api';
 import { Icon } from '../components/Icon';
@@ -5,12 +7,12 @@ import { useResource } from '../useResource';
 import { aggregate, breakdown, units, type Snapshot, type UsageRow } from './aiStats';
 import './AiPage.css';
 
-const number = (n: number) => n.toLocaleString('zh-CN');
-const usageAmount = (n: number) => `${number(n)} token`;
+const number = (n: number) => n.toLocaleString(uiLanguage());
+const usageAmount = (n: number) => `${number(n)} ${bilingual("token", n === 1 ? "token" : "tokens")}`;
 const readableBreakdown = (c: Parameters<typeof breakdown>[0]) =>
   breakdown(c).filter(([key]) => key === '输入' || key === '输出')
-    .map(([key, n]) => [key === '输入' ? '发给 AI' : 'AI 回复', n] as const);
-const display = (s: string) => (s === 'unknown' ? '未标明模型' : s);
+    .map(([key, n]) => [key === '输入' ? copy("发给 AI") : copy("AI 回复"), n] as const);
+const display = (s: string) => (s === 'unknown' ? copy("未标明模型") : s);
 const periods: [[number, string], [number, string], [number, string]] = [
   [0, '全部'],
   [30, '30 天'],
@@ -46,17 +48,17 @@ function Trend({ rows, period, end, modelNames }: { rows: TrendRow[]; period: nu
   return (
     <section className="card trend">
       <div className="section-head">
-        <h2>{period ? '每日用量' : '每月用量'}</h2>
+        <h2>{period ? copy("每日用量") : copy("每月用量")}</h2>
         {modelNames && (
           <select
-            aria-label="趋势模型"
+            aria-label={copy("趋势模型")}
             value={model}
             onChange={(e) => {
               setFocus(null);
               setModel(e.target.value);
             }}
           >
-            <option value="">全部模型</option>
+            <option value="">{copy("全部模型")}</option>
             {modelNames.map((name) => (
               <option value={name} key={name}>
                 {display(name)}
@@ -68,23 +70,23 @@ function Trend({ rows, period, end, modelNames }: { rows: TrendRow[]; period: nu
       <div className="trend-caption">
         {k ? (
           <>
-            {!focus && '最多的一' + (period ? '天' : '月') + ' · '}
-            {k}　<b>{points.has(k) ? usageAmount(points.get(k)!) : '没有记录'}</b>
+            {!focus && (period ? copy('最多的一天 ·') : copy('最多的一月 ·')) + ' '}
+            {k}　<b>{points.has(k) ? usageAmount(points.get(k)!) : copy("没有记录")}</b>
           </>
         ) : (
-          '暂无记录'
+          copy("暂无记录")
         )}
       </div>
       <div className={'trend-bars' + (period === 30 ? ' many' : '')}>
         {keys.map((day, i) => {
           const n = points.get(day);
           const recorded = n != null;
-          const label = period ? day.slice(5).replace('-', '/') : day.slice(5) + ' 月';
+          const label = period ? day.slice(5).replace('-', '/') : new Intl.DateTimeFormat(uiLanguage(), { month: 'short', timeZone: 'UTC' }).format(new Date(day + '-01T00:00:00Z'));
           return (
             <button
               key={day}
               aria-pressed={day === k}
-              aria-label={day + ' ' + (recorded ? usageAmount(n) : '没有记录')}
+              aria-label={day + ' ' + (recorded ? usageAmount(n) : copy("没有记录"))}
               onClick={() => setFocus(day === focus ? null : day)}
             >
               <i
@@ -123,25 +125,25 @@ function ModelList({ rows }: { rows: UsageRow[] }) {
     <section className="card model-list">
       <div className="section-head">
         <h2>
-          按模型统计 <small>{models.length} 项</small>
+          {copy("按模型统计")} <small>{copy("{0} 项", [models.length])}</small>
         </h2>
         <label className="search">
           <Icon name="search" size={16} />
           <input
             type="search"
-            placeholder="搜索模型"
-            aria-label="搜索模型"
+            placeholder={copy("搜索模型")}
+            aria-label={copy("搜索模型")}
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
           />
         </label>
       </div>
       <div className="model-columns table-title">
-        <span>模型</span>
-        <span>用量占比</span>
-        <span>发给 AI</span>
-        <span>AI 回复</span>
-        <span>总用量</span>
+        <span>{copy("模型")}</span>
+        <span>{copy("用量占比")}</span>
+        <span>{copy("发给 AI")}</span>
+        <span>{copy("AI 回复")}</span>
+        <span>{copy("总用量")}</span>
       </div>
       {list.map((m) => {
         const name = display(m.name);
@@ -173,7 +175,7 @@ function ModelList({ rows }: { rows: UsageRow[] }) {
             {m.name === selected && (
               <div className="model-breakdown">
                 <small>
-                  {record[0].date} 至 {record.at(-1)?.date} · {record.length} 天有记录
+                  {copy("{0} 至 {1} · {2} 天有记录", [record[0].date, record.at(-1)?.date, record.length])}
                 </small>
                 <dl>
                   {readableBreakdown(m).map(([key, n]) => (
@@ -188,7 +190,7 @@ function ModelList({ rows }: { rows: UsageRow[] }) {
           </div>
         );
       })}
-      {!list.length && <p className="muted empty-line">找不到匹配的模型</p>}
+      {!list.length && <p className="muted empty-line">{copy("找不到匹配的模型")}</p>}
     </section>
   );
 }
@@ -205,7 +207,7 @@ function Usage({ data }: { data: Snapshot }) {
     });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = `此刻-模型用量-${start}-${end}.json`;
+    link.download = copy("此刻-模型用量-{0}-{1}.json", [start, end]);
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 2000);
   };
@@ -215,13 +217,13 @@ function Usage({ data }: { data: Snapshot }) {
         <div className="switcher">
           {periods.map(([p, label]) => (
             <button key={p} aria-pressed={p === period} onClick={() => setPeriod(p)}>
-              {label}
+              {copy(label)}
             </button>
           ))}
         </div>
         <button className="btn" onClick={save} disabled={!rows.length}>
           <Icon name="download" size={16} />
-          导出
+          {copy("导出")}
         </button>
       </div>
       {rows.length ? (
@@ -229,13 +231,13 @@ function Usage({ data }: { data: Snapshot }) {
           <div className="usage-top">
             <section className="card token-total">
               <div className="section-head">
-                <h2>总用量</h2>
+                <h2>{copy("总用量")}</h2>
                 <Icon name="ai" size={22} />
               </div>
               <strong>{units(total.total)}</strong>
               <p>{usageAmount(total.total)}</p>
               <small>
-                {start} 至 {end} · {new Set(rows.map((r) => r.date)).size} 天有记录
+                {copy("{0} 至 {1} · {2} 天有记录", [start, end, new Set(rows.map((r) => r.date)).size])}
               </small>
             </section>
             <Trend key={period} rows={rows} period={period} end={end} modelNames={models.map((m) => m.name)} />
@@ -251,7 +253,7 @@ function Usage({ data }: { data: Snapshot }) {
           <ModelList key={period} rows={rows} />
         </>
       ) : (
-        <div className="card center">这段时间没有用量记录</div>
+        <div className="card center">{copy("这段时间没有用量记录")}</div>
       )}
     </div>
   );
@@ -269,7 +271,7 @@ function SharedUsage({ data }: { data: SharedSnapshot }) {
         <div className="switcher">
           {periods.map(([p, label]) => (
             <button key={p} aria-pressed={p === period} onClick={() => setPeriod(p)}>
-              {label}
+              {copy(label)}
             </button>
           ))}
         </div>
@@ -278,16 +280,16 @@ function SharedUsage({ data }: { data: SharedSnapshot }) {
         <div className="usage-top">
           <section className="card token-total">
             <div className="section-head">
-              <h2>总用量</h2>
+              <h2>{copy("总用量")}</h2>
               <Icon name="ai" size={22} />
             </div>
             <strong>{units(total)}</strong>
             <p>{usageAmount(total)}</p>
-            <small>{start} 至 {end} · {rows.length} 天有记录</small>
+            <small>{copy("{0} 至 {1} · {2} 天有记录", [start, end, rows.length])}</small>
           </section>
           <Trend key={period} rows={rows} period={period} end={end} />
         </div>
-      ) : <div className="card center">这段时间没有用量记录</div>}
+      ) : <div className="card center">{copy("这段时间没有用量记录")}</div>}
     </div>
   );
 }
@@ -301,14 +303,14 @@ export default function AiPage({ shared }: { shared: boolean }) {
   return (
     <>
       <div className="page-heading">
-        <h1>AI 用量</h1>
+        <h1>{copy("AI 用量")}</h1>
         <div className="sync">
           {shared
-            ? family.data?.asOf ? '更新于 ' + family.data.asOf : null
+            ? family.data?.asOf ? copy('更新于 {0}', [family.data.asOf]) : null
             : data?.generatedAt
-              ? '更新于 ' + data.generatedAt.slice(5, 10) + ' ' + fmtClock(Date.parse(data.generatedAt))
+              ? copy('更新于 {0}', [data.generatedAt.slice(5, 10) + ' ' + fmtClock(Date.parse(data.generatedAt))])
               : null}
-          <button className="icon-btn" onClick={reload} aria-label="刷新 AI 用量" title="刷新 AI 用量">
+          <button className="icon-btn" onClick={reload} aria-label={copy("刷新 AI 用量")} title={copy("刷新 AI 用量")}>
             <Icon name="refresh" />
           </button>
         </div>
@@ -317,7 +319,7 @@ export default function AiPage({ shared }: { shared: boolean }) {
         <div className="card feedback">
           {displayError}
           <button className="btn" onClick={reload}>
-            重试
+            {copy("重试")}
           </button>
         </div>
       ) : !hasData ? (
@@ -327,7 +329,7 @@ export default function AiPage({ shared }: { shared: boolean }) {
       ) : data?.rows.length && data.generatedAt && !shared ? (
         <Usage data={data} />
       ) : (
-        <div className="card center">还没有 AI 用量记录</div>
+        <div className="card center">{copy("还没有 AI 用量记录")}</div>
       )}
     </>
   );

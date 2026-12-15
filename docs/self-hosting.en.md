@@ -4,6 +4,8 @@
 
 Start by getting the sign-in page to load. Then connect one device before setting up family sharing. A new instance contains no sample activity, accounts, or devices. Replace every occurrence of `moment.example.org` below with your own domain.
 
+**Language.** The dashboard starts with the browser language (Chinese → Simplified Chinese, other languages → English). Choose Language on the sign-in page or in Account and appearance to save an override on this browser. This will not alter who can view data, upload anything, or change the dashboard’s current UTC+8 day boundary. To select the shell setup language independently, set `CIKE_LANGUAGE=en`, `CIKE_LANGUAGE=zh-CN`, or leave it unset to follow the system.
+
 ## Install and configure
 
 ### 1. Clone and build

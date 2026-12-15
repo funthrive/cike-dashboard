@@ -1,3 +1,5 @@
+import { bilingual, uiLanguage } from '../locale';
+import { copy } from './../translations';
 import { Nearby } from '../components/Nearby';
 import { AppIcon } from '../components/AppIcon';
 import { lazy, Suspense, useEffect, useMemo, useState, useRef } from 'react';
@@ -42,14 +44,14 @@ type TrackResult = Track & { hidden?: boolean };
 
 const seconds = (ts: number) => fmtClock(ts) + ':' + pad(new Date(ts).getUTCSeconds());
 const precise = (ms: number) =>
-  ms < 60000 ? (ms < 1000 ? '不足 1 秒' : Math.round(ms / 1000) + ' 秒') : fmtDur(ms);
+  ms < 60000 ? (ms < 1000 ? copy("不足 1 秒") : Math.round(ms / 1000) + (" " + copy("秒"))) : fmtDur(ms);
 
 function Retry({ error, retry }: { error: string; retry: () => void }) {
   return (
     <div className="card feedback" role="alert">
       {error}
       <button className="btn" onClick={retry}>
-        重试
+        {copy("重试")}
       </button>
     </div>
   );
@@ -60,22 +62,22 @@ function Routine({ r }: { r: Summary['routine'] }) {
   return (
     <section className="card routine">
       <div className="section-head">
-        <h2>手机亮屏</h2>
+        <h2>{copy("手机亮屏")}</h2>
         <Icon name="mobile" />
       </div>
       <div className="light-times">
         <div>
           <Icon name="sun" />
-          首次记录<b>{fmtClock(r.firstOn)}</b>
+          {copy("首次记录")}<b>{fmtClock(r.firstOn)}</b>
         </div>
         <div>
           <Icon name="moon" />
-          最后记录<b>{fmtClock(r.lastOn)}</b>
+          {copy("最后记录")}<b>{fmtClock(r.lastOn)}</b>
         </div>
       </div>
       {r.nap && (
         <p className="hint">
-          {fmtClock(r.nap.from)}–{fmtClock(r.nap.to)} 没有亮屏记录，可能休息或设备离线。
+          {fmtClock(r.nap.from)}–{fmtClock(r.nap.to)} {copy("没有亮屏记录，可能休息或设备离线。")}
         </p>
       )}
     </section>
@@ -90,7 +92,7 @@ function StepsWeek({ week, select }: { week: Week; select: (date: string) => voi
   return (
     <section className="card week">
       <div className="section-head">
-        <h2>近 7 天步数</h2>
+        <h2>{copy("近 7 天步数")}</h2>
         <Icon name="steps" />
       </div>
       {Array.from({ length: 7 }, (_, i) => {
@@ -98,11 +100,11 @@ function StepsWeek({ week, select }: { week: Week; select: (date: string) => voi
         const value = rows.find((r) => r.date === date)?.value;
         return (
           <button key={date} onClick={() => select(date)}>
-            <span>{i === 6 ? '今天' : date.slice(5).replace('-', '/')}</span>
+            <span>{i === 6 ? copy("今天") : date.slice(5).replace('-', '/')}</span>
             <span className="bar">
               <i style={{ width: `${((value ?? 0) / max) * 100}%` }} />
             </span>
-            <b>{value == null ? '—' : value.toLocaleString('zh-CN')}</b>
+            <b>{value == null ? '—' : value.toLocaleString(uiLanguage())}</b>
           </button>
         );
       })}
@@ -177,9 +179,9 @@ function ActivityDetail({
       }}
     >
       <div className="section-head">
-        <h2>活动明细</h2>
+        <h2>{copy("活动明细")}</h2>
         <div className="row interval">
-          <button className="icon-btn" aria-label="上一个小时" disabled={!hour} onClick={() => choose(hour - 1)}>
+          <button className="icon-btn" aria-label={copy("上一个小时")} disabled={!hour} onClick={() => choose(hour - 1)}>
             <Icon name="left" />
           </button>
           <b>
@@ -187,7 +189,7 @@ function ActivityDetail({
           </b>
           <button
             className="icon-btn"
-            aria-label="下一个小时"
+            aria-label={copy("下一个小时")}
             disabled={hour >= last}
             onClick={() => choose(hour + 1)}
           >
@@ -195,14 +197,14 @@ function ActivityDetail({
           </button>
         </div>
       </div>
-      <div className="swipe-tip">左右滑动切换小时</div>
+      <div className="swipe-tip">{copy("左右滑动切换小时")}</div>
       {hasSecondary && (
         <div className="switcher small">
           <button aria-pressed={selected === 'primary'} onClick={() => setLane('primary')}>
-            主活动
+            {copy("主活动")}
           </button>
           <button aria-pressed={selected === 'secondary'} onClick={() => setLane('secondary')}>
-            同时使用
+            {copy("同时使用")}
           </button>
         </div>
       )}
@@ -229,9 +231,9 @@ function ActivityDetail({
         <>
           <div className="detail-meta">
             <span>
-              {list.length} 段 · {precise(total)}
+              {copy("{0} 段 · {1}", [list.length, precise(total)])}
             </span>
-            <span>浅色为未检测到近期交互</span>
+            <span>{copy("浅色为未检测到近期交互")}</span>
           </div>
           {(records.length > 8 || search) && (
             <label className="search">
@@ -240,8 +242,8 @@ function ActivityDetail({
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="筛选这一小时的应用、窗口或设备"
-                aria-label="筛选明细"
+                placeholder={copy("筛选这一小时的应用、窗口或设备")}
+                aria-label={copy("筛选明细")}
               />
             </label>
           )}
@@ -261,17 +263,17 @@ function ActivityDetail({
             </b>
             <small>
               {x.deviceName}
-              {x.idle ? ' · 无近期交互' : ''}
+              {x.idle ? (" " + copy("· 无近期交互")) : ''}
             </small>
             {x.title && x.title !== x.appLabel && <p>{x.title}</p>}
           </div>
           <span>{precise(x.end - x.start)}</span>
         </div>
       ))}
-      {!list.length && <p className="muted empty-line">{search ? '没有匹配的活动' : '这一小时没有前台记录'}</p>}
+      {!list.length && <p className="muted empty-line">{search ? copy("没有匹配的活动") : copy("这一小时没有前台记录")}</p>}
       {list.length > limit && (
         <button className="more list-more" onClick={() => setLimit((n) => n + 30)}>
-          再看 {Math.min(30, list.length - limit)} 条<Icon name="down" />
+          {copy("再看 {0} 条", [Math.min(30, list.length - limit)])}<Icon name="down" />
         </button>
       )}
     </section>
@@ -281,7 +283,7 @@ function ActivityDetail({
 function DayTrack({ range }: { range: string }) {
   const track = useResource<TrackResult>('/api/track' + range);
   if (track.error) return <Retry error={track.error} retry={track.retry} />;
-  const fallback = <div className="card skeleton track-card" aria-label="正在读取轨迹" />;
+  const fallback = <div className="card skeleton track-card" aria-label={copy("正在读取轨迹")} />;
   if (!track.data) return fallback;
   return !track.data.hidden && !!track.data.total ? (
     <Suspense fallback={fallback}>
@@ -317,7 +319,7 @@ function DayView({
   const range = `?from=${from}&to=${to}`;
   const result = useResource<Review>('/api/review' + range);
   if (result.error) return <Retry error={result.error} retry={result.retry} />;
-  if (!result.data) return <div className="card skeleton" aria-label="正在加载当日复盘" />;
+  if (!result.data) return <div className="card skeleton" aria-label={copy("正在加载当日复盘")} />;
   const { summary, segments } = result.data;
   const icons = new Map<string, string>();
   for (const a of summary.apps)
@@ -401,22 +403,22 @@ function Recent({ select }: { select: (date: string) => void }) {
   return (
     <section className="card recent">
       <div className="section-head">
-        <h2>近 14 天</h2>
+        <h2>{copy("近 14 天")}</h2>
         <span className="legend">
           <i />
-          交互估算
+          {copy("交互估算")}
           <i />
-          前台记录
+          {copy("前台记录")}
         </span>
       </div>
       <div className="metrics">
-        <Metric label="累计交互">{done ? <Duration ms={total} /> : '—'}</Metric>
-        <Metric label="日均交互">{done && completed.length ? <Duration ms={avg} /> : '—'}</Metric>
-        <Metric label="有记录">
+        <Metric label={copy("累计交互")}>{done ? <Duration ms={total} /> : '—'}</Metric>
+        <Metric label={copy("日均交互")}>{done && completed.length ? <Duration ms={avg} /> : '—'}</Metric>
+        <Metric label={copy("有记录")}>
           {done ? (
             <>
               {days.filter((d) => d.foregroundMs).length}
-              <small>天</small>
+              <small>{bilingual("天", " days")}</small>
             </>
           ) : (
             '—'
@@ -434,8 +436,8 @@ function Recent({ select }: { select: (date: string) => void }) {
       ) : (
         <p className="hint" role="status">
           {done
-            ? '日均按有前台记录的完整日期计算，不含今天。点日期查看明细。'
-            : `已读取 ${days.length} / 14 天，可以先点日期查看明细。`}
+            ? copy("日均按有前台记录的完整日期计算，不含今天。点日期查看明细。")
+            : copy("已读取 {0} / 14 天，可以先点日期查看明细。", [days.length])}
         </p>
       )}
       <div className="day-list">
@@ -444,12 +446,12 @@ function Recent({ select }: { select: (date: string) => void }) {
           .reverse()
           .map((d) => (
             <button key={d.dayStart} onClick={() => select(dateKey(d.dayStart))}>
-              <b>{dateKey(d.dayStart) === todayStr() ? '今天' : dateKey(d.dayStart).slice(5).replace('-', '/')}</b>
+              <b>{dateKey(d.dayStart) === todayStr() ? copy("今天") : dateKey(d.dayStart).slice(5).replace('-', '/')}</b>
               <span className="bar">
                 <i style={{ width: `${(d.foregroundMs / DAY) * 100}%` }} />
                 <i style={{ width: `${(d.activeMs / DAY) * 100}%` }} />
               </span>
-              <span>{d.foregroundMs ? fmtDur(d.activeMs) : '无记录'}</span>
+              <span>{d.foregroundMs ? fmtDur(d.activeMs) : copy("无记录")}</span>
               <small>
                 {d.apps
                   .filter((a) => a.ms > 0)
@@ -495,21 +497,21 @@ export default function History({ liveAllowed }: { liveAllowed: boolean }) {
     <>
       <div className="page-heading">
         <div>
-          <h1>复盘</h1>
-          <span className="date-label">{mode === 'day' ? fmtDay(midnight(date)) : '近期趋势'}</span>
+          <h1>{copy("复盘")}</h1>
+          <span className="date-label">{mode === 'day' ? fmtDay(midnight(date)) : copy("近期趋势")}</span>
         </div>
         <div>
           <div className="switcher">
             <button aria-pressed={mode === 'day'} onClick={() => select(date)}>
-              单日
+              {copy("单日")}
             </button>
             <button aria-pressed={mode === 'days'} onClick={() => setParams({ view: 'days', date })}>
-              近 14 天
+              {copy("近 14 天")}
             </button>
           </div>
           <button
             className="icon-btn"
-            aria-label="刷新复盘"
+            aria-label={copy("刷新复盘")}
             onClick={() => {
               setRevision((n) => n + 1);
               week.retry();
@@ -522,22 +524,22 @@ export default function History({ liveAllowed }: { liveAllowed: boolean }) {
       {mode === 'day' ? (
         <>
           <div className="row date-tools">
-            <button className="icon-btn" aria-label="前一天" onClick={() => delta(-1)}>
+            <button className="icon-btn" aria-label={copy("前一天")} onClick={() => delta(-1)}>
               <Icon name="left" />
             </button>
             <input
               type="date"
               min="1970-01-02"
               max={today}
-              aria-label="复盘日期"
+              aria-label={copy("复盘日期")}
               value={date}
               onChange={(e) => select(e.target.value)}
             />
-            <button className="icon-btn" aria-label="后一天" disabled={date === today} onClick={() => delta(1)}>
+            <button className="icon-btn" aria-label={copy("后一天")} disabled={date === today} onClick={() => delta(1)}>
               <Icon name="right" />
             </button>
             <button className="btn" onClick={() => select(today)} disabled={date === today}>
-              今天
+              {copy("今天")}
             </button>
           </div>
           <DayView

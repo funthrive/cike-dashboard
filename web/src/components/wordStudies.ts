@@ -43,3 +43,144 @@ export const wordStudies: Readonly<Record<string,WordStudy>> = {
  path:{senses:[['n.','小路；路径','A narrow path led to the garden.','一条小路通向花园。']],phrase:['a narrow path','一条窄小的路']},
  rest:{senses:[['v.','休息','You should rest for a while.','你该休息一会儿。'],['n.','休息','Take a short rest.','稍微休息一下。']],phrase:['get some rest','休息一下']},
 };
+// Keep the curated examples and dates identical in both languages.
+export const englishDefinitions: Readonly<Record<string, readonly string[]>> = {
+  "patient": [
+    "able to wait or handle difficulty calmly",
+    "someone receiving medical care"
+  ],
+  "drizzle": [
+    "very light rain",
+    "to rain very lightly"
+  ],
+  "snowflake": [
+    "a single crystal or flake of snow"
+  ],
+  "overcast": [
+    "covered by clouds"
+  ],
+  "sunshine": [
+    "light from the sun"
+  ],
+  "mist": [
+    "small drops of water hanging in the air"
+  ],
+  "haze": [
+    "a light cloud of dust, smoke, or moisture that makes the air less clear"
+  ],
+  "thunder": [
+    "the loud sound that follows lightning",
+    "to make a loud, deep sound"
+  ],
+  "focus": [
+    "to give your attention to one thing",
+    "the main subject or point of attention"
+  ],
+  "chapter": [
+    "a main section of a book"
+  ],
+  "savor": [
+    "to enjoy something slowly and fully"
+  ],
+  "stroll": [
+    "to walk slowly for pleasure",
+    "a slow, relaxed walk"
+  ],
+  "pause": [
+    "to stop briefly",
+    "a short break in an action or conversation"
+  ],
+  "neighborhood": [
+    "the area and community around where someone lives"
+  ],
+  "steady": [
+    "regular and not changing suddenly"
+  ],
+  "spark": [
+    "a tiny burning piece that flies from a fire",
+    "to cause something to begin"
+  ],
+  "gentle": [
+    "soft, calm, or not strong"
+  ],
+  "unfold": [
+    "to open out or develop gradually"
+  ],
+  "glimpse": [
+    "a quick look at something"
+  ],
+  "bright": [
+    "full of light",
+    "likely to turn out well"
+  ],
+  "wander": [
+    "to walk without a fixed direction"
+  ],
+  "balance": [
+    "a state in which different things are in proportion",
+    "to keep different demands in proportion"
+  ],
+  "bloom": [
+    "to produce flowers",
+    "the state or time of having open flowers"
+  ],
+  "rhythm": [
+    "a regular pattern of sounds, movements, or events"
+  ],
+  "gather": [
+    "to bring people or things together"
+  ],
+  "linger": [
+    "to stay or continue for a little longer"
+  ],
+  "stride": [
+    "to walk with long, confident steps",
+    "a long step or major advance"
+  ],
+  "simple": [
+    "easy to understand or not complicated"
+  ],
+  "wonder": [
+    "to want to know something",
+    "a feeling of amazement"
+  ],
+  "begin": [
+    "to start"
+  ],
+  "soft": [
+    "not hard, harsh, or bright"
+  ],
+  "trace": [
+    "a small sign or amount of something",
+    "to follow something back to its source"
+  ],
+  "settle": [
+    "to become calm, stable, or comfortable"
+  ],
+  "float": [
+    "to stay on the surface of a liquid or hang in the air"
+  ],
+  "stretch": [
+    "to extend a muscle or part of the body",
+    "a continuous length or area of something"
+  ],
+  "shimmer": [
+    "to shine with a soft, moving light"
+  ],
+  "breathe": [
+    "to take air in and let it out"
+  ],
+  "tender": [
+    "showing gentle care or affection"
+  ],
+  "fresh": [
+    "clean, cool, or newly made"
+  ],
+  "path": [
+    "a narrow way for walking"
+  ],
+  "rest": [
+    "to stop activity and relax",
+    "a period without activity"
+  ]
+};

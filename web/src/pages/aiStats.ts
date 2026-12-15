@@ -1,3 +1,7 @@
+import { uiLanguage, type UiLanguage } from '../locale.ts';
+
+const englishUnits = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 2 });
+
 export type Counters = { input: number; output: number; cached: number; total: number; recovered: number };
 export type UsageRow = Counters & { date: string; model: string };
 export type Snapshot = {
@@ -6,7 +10,8 @@ export type Snapshot = {
   rows: UsageRow[];
   reference?: { start: string; end: string; total: number };
 };
-export const units = (n: number) => {
+export const units = (n: number, lang: UiLanguage = uiLanguage()) => {
+  if (lang === 'en') return englishUnits.format(n);
   const abs = Math.abs(n);
   return abs >= 1e8
     ? (n / 1e8).toFixed(2) + ' 亿'
