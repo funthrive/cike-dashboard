@@ -18,7 +18,7 @@ export function AppIcon({ hash, label, size = 36 }: { hash?: string | null; labe
   const fit = available ? (measured?.hash === available ? measured.fit : cachedIconFit(available)) : null;
   const style = { '--app-icon-default-size': size + 'px', '--app-icon-accent': appColor(label) } as CSSProperties;
   return (
-    <span className={'app-icon' + (fit ? ' loaded' : '')} aria-hidden="true" style={style}>
+    <span className={'app-icon' + (fit ? ' loaded' : '') + (fit?.darkBackdrop ? ' contrast-backing' : '')} aria-hidden="true" style={style}>
       {available && fit ? (
         <img
           key={available}

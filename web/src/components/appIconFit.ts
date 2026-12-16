@@ -67,20 +67,34 @@ export function fitIconAlpha(pixels: Uint8ClampedArray, size: number) {
 // A decoded file can still be a collector placeholder. Reject an empty
 // canvas or a uniformly near-white square, but keep a white glyph on alpha,
 // tiny valid marks and solid color artwork.
-export function fitRenderableIcon(pixels: Uint8ClampedArray, size: number) {
-  let visible = 0, white = 0;
+type IconFit = typeof nominalIconFit & { darkBackdrop?: true };
+
+export function fitRenderableIcon(pixels: Uint8ClampedArray, size: number): IconFit | null {
+  let visible = 0, white = 0, clear = 0, solid = 0, pale = 0;
   const count = size * size;
   for (let i = 0; i < count * 4; i += 4) {
-    if (pixels[i + 3] < 8) continue;
+    const alpha = pixels[i + 3];
+    if (alpha < 8) { clear++; continue; }
     visible++;
+    if (alpha >= 192) {
+      solid++;
+      const low = Math.min(pixels[i], pixels[i + 1], pixels[i + 2]);
+      const high = Math.max(pixels[i], pixels[i + 1], pixels[i + 2]);
+      if (low >= 224 && high - low <= 24) pale++;
+    }
     if (pixels[i + 3] >= 250 && Math.min(pixels[i],pixels[i + 1],pixels[i + 2]) >= 253) white++;
   }
   if (visible === 0 || white === count) return null;
-  return fitIconAlpha(pixels,size);
+  const fit = fitIconAlpha(pixels,size);
+  // Apply a darker backing only to a pale, nearly monochrome glyph with
+  // genuine transparency. Never recolor the artwork or opaque colored tiles.
+  return clear >= count * .15 && solid >= 4 && pale >= solid * .9
+    ? { ...fit, darkBackdrop: true }
+    : fit;
 }
-const fits = new Map<string, typeof nominalIconFit | null>();
+const fits = new Map<string, IconFit | null>();
 
-export function cachedIconFit(hash: string) {
+export function cachedIconFit(hash: string): IconFit | null {
   const known = fits.get(hash);
   return known === undefined ? nominalIconFit : known;
 }

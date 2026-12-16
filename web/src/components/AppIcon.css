@@ -18,7 +18,12 @@
 }
 
 .app-icon.loaded {
-  background: color-mix(in srgb, var(--surface) 84%, var(--text) 16%);
+  background: var(--app-icon-backing, color-mix(in srgb, var(--surface) 84%, var(--text) 16%));
+}
+
+:root .app-icon.contrast-backing {
+  --app-icon-backing: #3b4b61;
+  transition-property: color, border-color;
 }
 
 .app-icon img {
@@ -35,7 +40,7 @@
 }
 
 .hero h2 > .app-icon.loaded {
-  background: #fffffff1;
+  background: var(--app-icon-backing, #fffffff1);
   box-shadow: 0 3px 16px #05292524;
 }
 

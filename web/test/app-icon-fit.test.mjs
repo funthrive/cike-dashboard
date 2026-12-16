@@ -55,3 +55,13 @@ test('blank captures fall back without rejecting a white glyph or low-resolution
   assert.ok(fitRenderableIcon(picture(23,23,25,25),side));
   assert.deepEqual(fitRenderableIcon(picture(0,0,48,48),side),nominalIconFit);
 });
+
+test('transparent pale glyphs gain contrast without recoloring darker or opaque art', () => {
+  const pale = picture(12,12,36,36).map((c,i)=>i%4===3?c:238);
+  assert.equal(fitRenderableIcon(pale,side).darkBackdrop,true);
+  const saturated = picture(12,12,36,36).map((c,i)=>i%4===0?255:c);
+  assert.equal(fitRenderableIcon(saturated,side).darkBackdrop,undefined);
+  const opaque = pale.map((c,i)=>i%4===3?255:c);
+  opaque[0] = 0;
+  assert.equal(fitRenderableIcon(opaque,side).darkBackdrop,undefined);
+});
