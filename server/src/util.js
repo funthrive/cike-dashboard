@@ -29,7 +29,9 @@ export function stealthActive(settings, now = new Date()) {
   if (settings.stealth) return true;
   const sch = settings.stealth_schedule;
   if (!sch?.start || !sch?.end) return false;
-  const cur = now.getHours() * 60 + now.getMinutes();
+  // The settings UI defines schedules in Beijing time (UTC+08:00), not host time.
+  const beijing = new Date(now.getTime() + 8 * 60 * 60 * 1000);
+  const cur = beijing.getUTCHours() * 60 + beijing.getUTCMinutes();
   const [sh, sm] = String(sch.start).split(':').map(Number);
   const [eh, em] = String(sch.end).split(':').map(Number);
   const start = sh * 60 + sm;
