@@ -2,7 +2,7 @@ import { copy } from './../translations';
 import AppPicker from '../components/AppPicker';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { api, ago, errorText, fmtClock, dateKey } from '../api';
+import { api, ago, errorKey, errorText, fmtClock, dateKey } from '../api';
 import { Icon, type IconName } from '../components/Icon';
 import { useResource } from '../useResource';
 import './Settings.css';
@@ -386,9 +386,11 @@ function Panel({ initial }: { initial: SettingsData }) {
   const [params, setParams] = useSearchParams();
   const tab = choices.find(([id]) => id === params.get('tab'))?.[0] ?? 'status';
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
+  const [errorKeyValue, setError] = useState('');
+  const [noticeKey, setNotice] = useState('');
   const devices = useResource<{ devices: Device[] }>('/api/devices');
+  const error = errorKeyValue ? copy(errorKeyValue) : '';
+  const notice = noticeKey ? copy(noticeKey) : '';
   const patch = (updates: Partial<SettingsData>) => {
     set({ ...s, ...updates });
     setNotice('');
@@ -429,17 +431,17 @@ function Panel({ initial }: { initial: SettingsData }) {
   const save = async () => {
     if (!dirty || busy) return;
     if (Object.values(s).some((v) => typeof v === 'number' && !Number.isFinite(v))) {
-      setError(copy("请补全数值"));
+      setError("请补全数值");
       return;
     }
     const ranges: [keyof SettingsData, number, number, string][] = [
-      ['away_threshold_ms', 30000, 3600000, copy("交互窗口应为 0.5–60 分钟")],
-      ['hard_timeout_ms', 60000, 86400000, copy("离开时间应为 1–1440 分钟")],
-      ['refresh_seconds', 1, 60, copy("同步间隔应为 1–60 秒")],
-      ['pc_sample_ms', 1000, 60000, copy("电脑采样应为 1–60 秒")],
-      ['pc_upload_ms', 3000, 300000, copy("电脑上传应为 3–300 秒")],
-      ['phone_location_ms', 60000, 1800000, copy("定位间隔应为 1–30 分钟")],
-      ['location_motion_hold_ms', 30000, 1800000, copy("运动保持应为 0.5–30 分钟")],
+      ['away_threshold_ms', 30000, 3600000, "交互窗口应为 0.5–60 分钟"],
+      ['hard_timeout_ms', 60000, 86400000, "离开时间应为 1–1440 分钟"],
+      ['refresh_seconds', 1, 60, "同步间隔应为 1–60 秒"],
+      ['pc_sample_ms', 1000, 60000, "电脑采样应为 1–60 秒"],
+      ['pc_upload_ms', 3000, 300000, "电脑上传应为 3–300 秒"],
+      ['phone_location_ms', 60000, 1800000, "定位间隔应为 1–30 分钟"],
+      ['location_motion_hold_ms', 30000, 1800000, "运动保持应为 0.5–30 分钟"],
     ];
     for (const [key, min, max, reason] of ranges) {
       const value = Number(s[key]);
@@ -449,14 +451,14 @@ function Panel({ initial }: { initial: SettingsData }) {
       }
     }
     if (s.hard_timeout_ms < s.away_threshold_ms) {
-      setError(copy("离开时间不能短于交互窗口"));
+      setError("离开时间不能短于交互窗口");
       return;
     }
     if (
       s.stealth_schedule &&
       (!s.stealth_schedule.start || !s.stealth_schedule.end || s.stealth_schedule.start === s.stealth_schedule.end)
     ) {
-      setError(copy("请设置不同的起止时间"));
+      setError("请设置不同的起止时间");
       return;
     }
     setBusy(true);
@@ -465,9 +467,9 @@ function Panel({ initial }: { initial: SettingsData }) {
       set(next);
       setSaved(next);
       setError('');
-      setNotice(copy("已保存，采集端将在下次同步时生效"));
+      setNotice("已保存，采集端将在下次同步时生效");
     } catch (e) {
-      setError(errorText(e));
+      setError(errorKey(e));
     } finally {
       setBusy(false);
     }
@@ -510,13 +512,13 @@ function Panel({ initial }: { initial: SettingsData }) {
                   <div className="pick-row">
                     {(
                       [
-                        [1, 8, copy("灵敏")],
-                        [3, 15, copy("标准")],
-                        [5, 30, copy("宽松")],
+                        [1, 8, "灵敏"],
+                        [3, 15, "标准"],
+                        [5, 30, "宽松"],
                       ] as const
                     ).map(([a, b, label]) => (
                       <Pick
-                        key={label}
+                        key={a}
                         active={s.away_threshold_ms === a * 60000 && s.hard_timeout_ms === b * 60000}
                         onClick={() => timing(a, b)}
                       >
@@ -630,9 +632,9 @@ function Panel({ initial }: { initial: SettingsData }) {
                   <div className="pick-row">
                     {(
                       [
-                        [1, 3, copy("跟手")],
-                        [5, 15, copy("标准")],
-                        [10, 30, copy("省电")],
+                        [1, 3, "跟手"],
+                        [5, 15, "标准"],
+                        [10, 30, "省电"],
                       ] as const
                     ).map(([a, b, name]) => (
                       <Pick
