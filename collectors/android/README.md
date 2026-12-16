@@ -4,11 +4,14 @@
 
 [返回首页](../../README.md) · [登记设备](../../docs/self-hosting.md#接入设备)
 
-支持 Android 8.0+。需要 JDK 17、Gradle 8.9、Android SDK Platform 35（SDK 许可证由开发者自行接受）。仓库不含 Gradle Wrapper，请使用本机安装的 Gradle。从仓库根目录进入 `collectors/android/`，配置 `ANDROID_HOME` 或用 Android Studio 选择你的 SDK，然后运行：
+支持 Android 8.0+。构建需要 JDK 17 和 Android SDK Platform 35（SDK 许可证由开发者自行接受）。在完整检出的源码仓库中进入 `collectors/android/`，配置 `ANDROID_HOME` 或用 Android Studio 选择你的 SDK，然后运行：
 
-```sh
-gradle :app:assembleDebug
-```
+| 终端 | 只核验 Gradle | 构建本机调试 APK |
+| --- | --- | --- |
+| Windows PowerShell | `.\gradlew.bat --version` | `.\gradlew.bat :app:assembleDebug` |
+| macOS/Linux | `./gradlew --version` | `./gradlew :app:assembleDebug` |
+
+无需另外安装 Gradle。Wrapper 固定使用 Gradle 8.9，下载时会按 SHA-256 校验官方二进制 ZIP。如果本机还没有 Gradle 或构建依赖缓存，首次运行需要联网。若要先核验 Wrapper JAR，请与 [Gradle 官方校验值](https://gradle.org/release-checksums/)中 **8.9 的 Wrapper JAR** 对照。Windows 可用 `(Get-FileHash .\gradle\wrapper\gradle-wrapper.jar).Hash`；macOS/Linux 可用 `shasum -a 256 gradle/wrapper/gradle-wrapper.jar`（或 `sha256sum`）。这是构建引导文件的校验，不是 APK 或应用签名。
 
 生成 `app/build/outputs/apk/debug/app-debug.apk`。Debug 由你的本机调试密钥签署；发布构建由你自行管理签名，不要把密钥放入仓库。应用包名为 `io.github.cike.collector`，不是私人采集器的覆盖更新，也不包含 APK 分发或自动更新功能。
 
@@ -25,4 +28,4 @@ gradle :app:assembleDebug
 
 ## 测试
 
-在隔离模拟器运行 `gradle :app:connectedDebugAndroidTest`，可验证已安装应用的真实图标资源、PNG 编码与尺寸、合并重试、前台/锁屏/交互状态及服务器地址合法性。无需 Google Play 服务。
+在隔离模拟器运行 `./gradlew :app:connectedDebugAndroidTest`，可验证已安装应用的真实图标资源、PNG 编码与尺寸、合并重试、前台/锁屏/交互状态及服务器地址合法性。无需 Google Play 服务。

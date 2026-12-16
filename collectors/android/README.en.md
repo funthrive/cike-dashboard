@@ -2,11 +2,14 @@
 
 [中文](README.md) · [Project home](../../README.en.md) · [Connect a device](../../docs/self-hosting.en.md#connect-a-device)
 
-Requires Android 8.0 or later. For a build, use JDK 17, Gradle 8.9, and Android SDK Platform 35. Accept the Android SDK licenses yourself. This repository has no Gradle wrapper. From the repository root, enter `collectors/android/`, set `ANDROID_HOME` or choose an SDK in Android Studio, then run:
+Requires Android 8.0 or later. For a build, install JDK 17 and Android SDK Platform 35. Accept the Android SDK licenses yourself. In a complete repository checkout, enter `collectors/android/`, set `ANDROID_HOME` or choose an SDK in Android Studio, then run:
 
-```sh
-gradle :app:assembleDebug
-```
+| Shell | Check Gradle only | Build a local debug APK |
+| --- | --- | --- |
+| Windows PowerShell | `.\gradlew.bat --version` | `.\gradlew.bat :app:assembleDebug` |
+| macOS/Linux | `./gradlew --version` | `./gradlew :app:assembleDebug` |
+
+No system Gradle installation is needed. The Wrapper pins Gradle 8.9 and checks the official binary ZIP's SHA-256 on download. The first run needs network access if Gradle or build dependencies are not already cached. To check the bootstrap JAR before running it, compare its SHA-256 against the **Wrapper JAR** for version **8.9** on [Gradle's official checksums page](https://gradle.org/release-checksums/). On Windows use `(Get-FileHash .\gradle\wrapper\gradle-wrapper.jar).Hash`; on macOS/Linux use `shasum -a 256 gradle/wrapper/gradle-wrapper.jar` (or `sha256sum`). This checks the Gradle bootstrap, not your app signing key or an APK.
 
 The result is `app/build/outputs/apk/debug/app-debug.apk`. Debug uses your local debugging key. Manage your own release signatures and keep the key out of Git. The package ID is `io.github.cike.collector`. It is not an in-place upgrade for the private collector and does not include a package distribution or automatic update channel.
 
@@ -23,4 +26,4 @@ Reports use the existing authenticated `/api/agent/config`, `/api/ingest/heartbe
 
 ## Tests
 
-With an isolated emulator, `gradle :app:connectedDebugAndroidTest` tests actual Android icon resources, PNG bounds and encoding, merge/retry handling, foreground/lock/input transitions, and origin validation. Google Play Services are not required.
+With an isolated emulator, `./gradlew :app:connectedDebugAndroidTest` tests actual Android icon resources, PNG bounds and encoding, merge/retry handling, foreground/lock/input transitions, and origin validation. Google Play Services are not required.
