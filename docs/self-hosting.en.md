@@ -57,6 +57,13 @@ This creates `server/config.json` locally and generates a random session secret 
 
 `sessionSecret` signs browser sessions and is not a collector key. Leave `deviceKeys` empty if you intend to register devices from the website. Save valid UTF-8 JSON (no comments or trailing commas). Restrict reading of configuration, databases, and backups to the service account. Do not put them in Git, screenshots, or issues.
 
+#### Find the first administrator's Open ID
+
+1. In Feishu Open Platform, open [Get User Information](https://open.feishu.cn/document/server-docs/authentication-management/login-state-management/get). Use Feishu's [API Explorer](https://open.feishu.cn/document/tools-and-sdks/api-explorer-guide) with **the exact app you configured above**, not an example app or another tenant's app. Select `user_access_token` and authorize as the intended administrator. Call `GET /open-apis/authen/v1/user_info` to read your own sign-in identity. This does not require looking up other people or granting directory-wide access. If Explorer is unavailable for your app, use the [official website sign-in guide](https://open.feishu.cn/document/ukTMukTMukTM/uETOwYjLxkDM24SM5AjN?lang=zh-CN) to obtain a user token for that same app from its OAuth flow and call the same endpoint on your own server.
+2. From the successful response, copy only `data.open_id` to `admins` in your local `server/config.json`. Do not copy a different app's ID, the browser's temporary authorization code, the token, or the full response. Do not print or share credentials.
+3. Start the server and sign in again using that Feishu account. Confirm **Settings** opens. Try a signed-out window and confirm it cannot see settings or activity. If the sign-in shows a request to join, verify the app and account used to obtain the ID instead of opening access.
+
+
 ### 4. Start and verify the site
 
 ```sh

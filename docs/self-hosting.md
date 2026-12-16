@@ -57,6 +57,13 @@ npm --prefix server run init-config
 
 `sessionSecret` 用于登录会话，不是设备密钥。`deviceKeys` 可以保持 `{}`，后面在网页上登记设备。配置用 UTF-8 保存为合法 JSON，不要加注释或尾逗号。把配置、数据库和备份限制为仅服务账号可读，不要贴到截图、issue 或 Git 里。
 
+#### 获取首位管理员的 Open ID
+
+1. 打开飞书开放平台的[获取登录用户信息](https://open.feishu.cn/document/server-docs/authentication-management/login-state-management/get)，按[API 调试台指南](https://open.feishu.cn/document/tools-and-sdks/api-explorer-guide)绑定**上面配置的同一个应用**，不要用示例应用或其他租户的应用。选择 `user_access_token`，由将担任管理员的飞书账号本人授权，调用 `GET /open-apis/authen/v1/user_info` 读取自己的登录身份。无需查其他人或开通全员通讯录。若这个应用不能用调试台，按[飞书官方网页免登指南](https://open.feishu.cn/document/ukTMukTMukTM/uETOwYjLxkDM24SM5AjN?lang=zh-CN)走同一应用的 OAuth 流程，在自己的服务端获取用户凭证并调用同一接口。
+2. 从成功响应中只复制 `data.open_id` 到本机 `server/config.json` 的 `admins`。不要填别的应用里的 ID、浏览器中的临时授权码、访问凭证或整个响应，也不要打印或转发凭证。
+3. 启动服务后用该飞书账号重新登录，确认能打开「设置」。再用未登录窗口确认看不到设置和活动。若看到申请加入提示，核对取 ID 时用的应用和账号，不要为了跳过这一步而开放访问。
+
+
 ### 4. 启动并确认网页
 
 ```sh
