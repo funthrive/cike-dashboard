@@ -31,3 +31,14 @@ test('empty artwork uses the safe default and very tiny artwork is never enlarge
   assert.deepEqual(fitIconAlpha(picture(0, 0, 0, 0, true), side), nominalIconFit);
   assert.equal(fitIconAlpha(picture(23, 23, 25, 25), side).scale, 1.6);
 });
+
+test('conservative white padding fit matches transparent padding only for a distinct inset mark', () => {
+  const clear = picture(12, 16, 36, 32);
+  const matte = clear.map((c, i) => clear[i - i % 4 + 3] ? c : 255);
+  const white = new Uint8ClampedArray(side * side * 4).fill(255);
+  const nearEdge = picture(2, 16, 24, 32);
+  const opaqueNearEdge = nearEdge.map((c, i) => nearEdge[i - i % 4 + 3] ? c : 255);
+  assert.deepEqual(fitIconAlpha(matte, side), fitIconAlpha(clear, side));
+  assert.deepEqual(fitIconAlpha(white, side), nominalIconFit);
+  assert.deepEqual(fitIconAlpha(opaqueNearEdge, side), nominalIconFit);
+});

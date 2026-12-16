@@ -7,12 +7,41 @@ export const nominalIconFit = { x: 0, y: 0, scale: MIN_ZOOM };
 
 /** Center and size a logo by its visible content, not its transparent PNG padding. */
 export function fitIconAlpha(pixels: Uint8ClampedArray, size: number) {
+  // Only reinterpret a uniform white matte when all four edges strongly
+  // agree, and a small graphic is visibly separated from those edges.
+  // Preserve opaque white artwork, colored tiles and transparent artwork.
+  const white = (i: number) => {
+    const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+    return pixels[i + 3] >= 248 && Math.min(r, g, b) >= 245;
+  };
+  const at = (x: number, y: number) => (y * size + x) * 4;
+  const whiteEdge = [0, 0, 0, 0];
+  for (let n = 0; n < size; n++) {
+    whiteEdge[0] += Number(white(at(n, 0)));
+    whiteEdge[1] += Number(white(at(n, size - 1)));
+    whiteEdge[2] += Number(white(at(0, n)));
+    whiteEdge[3] += Number(white(at(size - 1, n)));
+  }
+  let matte = whiteEdge.every(n => n >= size * 0.94);
+  if (matte) {
+    let nonwhite = 0, left = size, top = size, right = 0, bottom = 0;
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const i = at(x, y);
+      if (pixels[i + 3] < ALPHA_FLOOR || white(i)) continue;
+      nonwhite++;
+      left = Math.min(left, x); top = Math.min(top, y);
+      right = Math.max(right, x); bottom = Math.max(bottom, y);
+    }
+    const inset = Math.ceil(size * 0.12);
+    matte = nonwhite >= size * size * 0.035 && left >= inset && top >= inset &&
+      right < size - inset && bottom < size - inset;
+  }
   // Ignore a stray semi-visible pixel in an otherwise empty row or column.
   const rows = new Uint8Array(size);
   const columns = new Uint8Array(size);
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      if (pixels[(y * size + x) * 4 + 3] >= ALPHA_FLOOR) {
+      if (pixels[at(x, y) + 3] >= ALPHA_FLOOR && (!matte || !white(at(x, y)))) {
         rows[y]++;
         columns[x]++;
       }
