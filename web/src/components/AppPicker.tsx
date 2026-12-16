@@ -262,7 +262,7 @@ function PickerSheet({ selected, save, contacts, close }: Options & { close: () 
                   <b>{c.label}</b>
                   <small>{desc}</small>
                 </span>
-                <i>{checked ? <Icon name="check" size={16} /> : partial ? '−' : null}</i>
+                <i aria-hidden="true">{checked ? <Icon name="check" size={16} /> : partial ? '−' : null}</i>
               </button>
             );
           })}
