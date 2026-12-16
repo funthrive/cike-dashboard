@@ -135,7 +135,8 @@ Use Settings → Status → Share for today (设置 → 状态 → 今日分享)
 | --- | --- |
 | The domain opens, but the homepage is a 404 | Confirm `web/dist/index.html` exists, then restart. Proxy the whole site, not only `/api/`. |
 | The administrator does not see Settings after signing in | Check app availability, the callback address, and whether their `open_id` is from this exact app. |
-| A device has never connected | Check the final HTTPS address, ID, and key. If the key is lost, disable the old registration and create a new one for that device. |
+| Status says “Awaiting data” | No device report has reached this instance yet. In Settings → Devices, check whether the device has ever connected. If the collector receives HTTP 401, check the final HTTPS address, device ID, and device key instead of waiting. If the key is lost, disable the old registration and create a new one for that device. |
+| “Connected”, or activity appears with a letter instead of an icon | If the page is waiting for app data, switch to another app and wait for the collector’s next sample. If the app name already appears, the first report worked: a letter means the icon is unavailable or not enabled. |
 | Activity appears but there is no weather | Neither bundled collector sends location. Weather needs a separate, approved location source and your own provider credentials. There is no default city. |
 
 ## Optional integrations

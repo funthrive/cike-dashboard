@@ -168,22 +168,29 @@ function Hero({
   const night = scene.night >= .58;
   const away = cur.status === 'away';
   const online = cur.devices.some((d) => d.state !== 'offline');
-  const title = cur.stealth
-    ? copy("隐身中")
-    : !online
-      ? copy("设备离线")
-      : away
-        ? copy("已离开")
-        : p?.appLabel || (p?.state === 'idle' ? copy("暂时空闲") : copy("使用中"));
-  const subtitle = cur.stealth
-    ? copy("仅显示设备状态")
-    : !online
-      ? copy("等待设备重新连接")
-      : away
-        ? copy("近期没有检测到操作")
-        : p?.title && p.title.toLowerCase() !== title.toLowerCase()
-          ? p.title
-          : '';
+  const unreported = cur.devices.length === 0;
+  const waitingForApp = online && !away && !p?.appLabel;
+  let title: string;
+  let subtitle = '';
+  if (cur.stealth) {
+    title = copy("隐身中");
+    subtitle = copy("仅显示设备状态");
+  } else if (unreported) {
+    title = copy("等待设备上报");
+    subtitle = copy("还没有设备上报");
+  } else if (!online) {
+    title = copy("设备离线");
+    subtitle = copy("等待设备重新连接");
+  } else if (away) {
+    title = copy("已离开");
+    subtitle = copy("近期没有检测到操作");
+  } else if (waitingForApp) {
+    title = copy("设备已连接");
+    subtitle = copy("等待应用上报");
+  } else {
+    title = p?.appLabel || (p?.state === 'idle' ? copy("暂时空闲") : copy("使用中"));
+    if (p?.title && p.title.toLowerCase() !== title.toLowerCase()) subtitle = p.title;
+  }
   return (
     <article className={'hero cover'+(share?' hero-has-share':'')} style={{ '--cape': scene.palette.cape } as CSSProperties}>
       <Seascape
@@ -207,7 +214,7 @@ function Hero({
             copy("连接已中断，显示上次记录")
           ) : cur.stealth ? (
             copy("应用与位置已隐藏")
-          ) : p?.state === 'idle' ? (
+          ) : waitingForApp ? null : p?.state === 'idle' ? (
             p.inputAge == null ? (
               copy("未收到交互信号")
             ) : (

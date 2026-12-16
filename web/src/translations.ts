@@ -526,6 +526,8 @@ const english: Record<string,string> = {
   "暂无心跳": "No recent heartbeat",
   "暂无前台信息": "No foreground information",
   "等待设备重新连接": "Waiting for a device to reconnect",
+  "等待设备上报": "Awaiting data",
+  "设备已连接": "Connected",
   "近期没有检测到操作": "No recent input detected",
   "未收到交互信号": "No input signal received",
   "前台已持续 {0}": "Open for {0}",
