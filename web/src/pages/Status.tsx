@@ -456,10 +456,11 @@ export default function Status({ historyAllowed, weather: sharedWeather, reportS
           <span className={'live-dot' + (offline || denied ? ' bad' : '')} />
           {denied ? copy("权限变更") : offline ? copy("正在重连") : loading ? copy("正在同步") : copy("{0} 已同步", [fmtClock(last)])}
           <button
-            className={'icon-btn' + (loading ? ' spinning' : '')}
+            className={'icon-btn' + (loading && cur ? ' spinning' : '')}
             aria-label={copy("立即刷新")}
-            onClick={refresh}
-            disabled={loading}
+            aria-busy={loading}
+            aria-disabled={loading}
+            onClick={() => { if (!loading) refresh(); }}
           >
             <Icon name="refresh" />
           </button>

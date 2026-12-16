@@ -322,6 +322,10 @@ nav a.active,
 .sync .icon-btn {
   margin-left: 6px;
 }
+.sync .icon-btn[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: default;
+}
 @keyframes spin {
   to {
     transform: rotate(360deg);
