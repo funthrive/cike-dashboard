@@ -26,6 +26,11 @@
   transition-property: color, border-color;
 }
 
+.app-icon-initial,
+.app-icon img {
+  grid-area: 1 / 1;
+}
+
 .app-icon img {
   display: block;
   inline-size: 100%;
