@@ -2,10 +2,12 @@
 
 package io.github.cike.collector
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Canvas
 import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.test.InstrumentationTestCase
@@ -98,6 +100,29 @@ class AppIconQueueTest : InstrumentationTestCase() {
             assertEquals(Color.RED, rendered.getPixel(rendered.width / 2, rendered.height / 2))
         } finally {
             rendered.recycle()
+        }
+    }
+
+    fun testBitmapIconsDoNotClaimUpscaledPixels() {
+        val resources = instrumentation.targetContext.resources
+        for ((nativeSide, expectedCanvas) in listOf(12 to 16, 16 to 16, 128 to 96)) {
+            val source = Bitmap.createBitmap(nativeSide, nativeSide, Bitmap.Config.ARGB_8888)
+            try {
+                source.eraseColor(Color.BLUE)
+                val drawable = BitmapDrawable(resources, source).apply { setTargetDensity(640) }
+                val bytes = Base64.decode(checkNotNull(encodeAppIcon(drawable)), Base64.DEFAULT)
+                val rendered = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                try {
+                    assertEquals(expectedCanvas, rendered.width)
+                    assertEquals(expectedCanvas, rendered.height)
+                    assertEquals(Color.BLUE, rendered.getPixel(rendered.width / 2, rendered.height / 2))
+                    if (nativeSide == 12) assertEquals(0, Color.alpha(rendered.getPixel(0, 0)))
+                } finally {
+                    rendered.recycle()
+                }
+            } finally {
+                source.recycle()
+            }
         }
     }
 

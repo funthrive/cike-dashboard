@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.BitmapDrawable
 import android.util.Base64
 import android.util.LruCache
 import org.json.JSONArray
@@ -119,10 +120,15 @@ internal fun encodeAppIcon(source: Drawable): String? {
     val icon = source.mutate()
     val iw = icon.intrinsicWidth
     val ih = icon.intrinsicHeight
-    val pixels = IntArray(96 * 96)
-    for (size in listOf(96, 72, 48)) {
-        val w = if (iw > 0 && ih > 0) (size.toDouble() * iw / maxOf(iw, ih)).roundToInt().coerceAtLeast(1) else size
-        val h = if (iw > 0 && ih > 0) (size.toDouble() * ih / maxOf(iw, ih)).roundToInt().coerceAtLeast(1) else size
+    // BitmapDrawable's logical size can be scaled by density. The backing
+    // raster is the size we actually have, unlike a vector or adaptive icon.
+    val nativeSide = (icon as? BitmapDrawable)?.bitmap?.let { maxOf(it.width, it.height) } ?: 96
+    val limit = nativeSide.coerceIn(16, 96)
+    val pixels = IntArray(limit * limit)
+    for (size in listOf(limit, minOf(limit, 72), minOf(limit, 48)).distinct()) {
+        val art = minOf(size, nativeSide.coerceAtLeast(1))
+        val w = if (iw > 0 && ih > 0) (art.toDouble() * iw / maxOf(iw, ih)).roundToInt().coerceAtLeast(1) else art
+        val h = if (iw > 0 && ih > 0) (art.toDouble() * ih / maxOf(iw, ih)).roundToInt().coerceAtLeast(1) else art
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         try {
             val x = (size - w) / 2
