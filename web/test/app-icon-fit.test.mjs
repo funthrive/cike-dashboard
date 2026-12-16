@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fitIconAlpha, nominalIconFit } from '../src/components/appIconFit.ts';
+import { fitIconAlpha, fitRenderableIcon, nominalIconFit } from '../src/components/appIconFit.ts';
 
 const side = 48;
 function picture(x1, y1, x2, y2, stray = false) {
@@ -41,4 +41,17 @@ test('conservative white padding fit matches transparent padding only for a dist
   assert.deepEqual(fitIconAlpha(matte, side), fitIconAlpha(clear, side));
   assert.deepEqual(fitIconAlpha(white, side), nominalIconFit);
   assert.deepEqual(fitIconAlpha(opaqueNearEdge, side), nominalIconFit);
+});
+
+test('blank captures fall back without rejecting a white glyph or low-resolution valid mark', () => {
+  const blank=new Uint8ClampedArray(side * side * 4);
+  assert.equal(fitRenderableIcon(blank,side),null);
+  const white=blank.map(()=>255);
+  assert.equal(fitRenderableIcon(white,side),null);
+  white[0] = 180;
+  assert.ok(fitRenderableIcon(white,side),'do not misclassify an unusually small opaque mark');
+  const glyph=picture(12,12,36,36).map((c,i)=> i%4===3?c:255);
+  assert.ok(fitRenderableIcon(glyph,side));
+  assert.ok(fitRenderableIcon(picture(23,23,25,25),side));
+  assert.deepEqual(fitRenderableIcon(picture(0,0,48,48),side),nominalIconFit);
 });

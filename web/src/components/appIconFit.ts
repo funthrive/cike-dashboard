@@ -64,30 +64,45 @@ export function fitIconAlpha(pixels: Uint8ClampedArray, size: number) {
   };
 }
 
-const fits = new Map<string, typeof nominalIconFit>();
+// A decoded file can still be a collector placeholder. Reject an empty
+// canvas or a uniformly near-white square, but keep a white glyph on alpha,
+// tiny valid marks and solid color artwork.
+export function fitRenderableIcon(pixels: Uint8ClampedArray, size: number) {
+  let visible = 0, white = 0;
+  const count = size * size;
+  for (let i = 0; i < count * 4; i += 4) {
+    if (pixels[i + 3] < 8) continue;
+    visible++;
+    if (pixels[i + 3] >= 250 && Math.min(pixels[i],pixels[i + 1],pixels[i + 2]) >= 253) white++;
+  }
+  if (visible === 0 || white === count) return null;
+  return fitIconAlpha(pixels,size);
+}
+const fits = new Map<string, typeof nominalIconFit | null>();
 
 export function cachedIconFit(hash: string) {
-  return fits.get(hash) ?? nominalIconFit;
+  const known = fits.get(hash);
+  return known === undefined ? nominalIconFit : known;
 }
 
 export function measureIconFit(hash: string, image: HTMLImageElement) {
   const previous = fits.get(hash);
-  if (previous) return previous;
-  let result = nominalIconFit;
+  if (previous !== undefined) return previous;
+  let result: ReturnType<typeof fitRenderableIcon>;
   try {
     const canvas = document.createElement('canvas');
     canvas.width = SIZE;
     canvas.height = SIZE;
     const context = canvas.getContext('2d');
-    if (context && image.naturalWidth && image.naturalHeight) {
-      const ratio = SIZE / Math.max(image.naturalWidth, image.naturalHeight);
-      const w = image.naturalWidth * ratio;
-      const h = image.naturalHeight * ratio;
-      context.drawImage(image, (SIZE - w) / 2, (SIZE - h) / 2, w, h);
-      result = fitIconAlpha(context.getImageData(0, 0, SIZE, SIZE).data, SIZE);
-    }
+    if (!context || !image.naturalWidth || !image.naturalHeight) return nominalIconFit;
+    const ratio = SIZE / Math.max(image.naturalWidth, image.naturalHeight);
+    const w = image.naturalWidth * ratio;
+    const h = image.naturalHeight * ratio;
+    context.drawImage(image, (SIZE - w) / 2, (SIZE - h) / 2, w, h);
+    result = fitRenderableIcon(context.getImageData(0, 0, SIZE, SIZE).data, SIZE);
   } catch {
-    // Decorative icons still work if a browser doesn't provide canvas pixel reads.
+    // Canvas restrictions are not proof that the icon is blank. Don't cache.
+    return nominalIconFit;
   }
   if (fits.size >= 240) fits.delete(fits.keys().next().value!);
   fits.set(hash, result);
