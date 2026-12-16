@@ -89,7 +89,7 @@ internal fun resolveAppIcon(pm: PackageManager, pkg: String): String? {
     fun drawable(id: Int, info: android.content.pm.ApplicationInfo?): Drawable? =
         if (id == 0) null else runCatching { pm.getDrawable(pkg, id, info) }.getOrNull()
 
-    drawable(app?.icon ?: 0, app)?.let { encodeAppIcon(it)?.let { png -> return png } }
+    drawable(app?.icon ?: 0, app)?.let { tryEncodeAppIcon(it)?.let { png -> return png } }
 
     // A launcher activity/alias may define the brand art instead of <application>.
     // Query the already observed package only, never all launcher activities.
@@ -99,16 +99,27 @@ internal fun resolveAppIcon(pm: PackageManager, pkg: String): String? {
         val activity = candidate.activityInfo ?: continue
         if (activity.packageName != pkg) continue
         val icon = drawable(candidate.icon.takeIf { it != 0 } ?: activity.icon, activity.applicationInfo)
-        icon?.let { encodeAppIcon(it)?.let { png -> return png } }
+        icon?.let { tryEncodeAppIcon(it)?.let { png -> return png } }
     }
     return null
 }
+
+// A single unusable drawable must not prevent trying the already-observed
+// package's own launcher art. In particular some dynamic drawables throw
+// during rendering; never replace them with unscoped package lookups.
+internal fun tryEncodeAppIcon(icon: Drawable): String? =
+    try {
+        encodeAppIcon(icon)
+    } catch (_: RuntimeException) {
+        null
+    }
 
 /** Preserve the resource's aspect ratio and transparency on the server's square PNG canvas. */
 internal fun encodeAppIcon(source: Drawable): String? {
     val icon = source.mutate()
     val iw = icon.intrinsicWidth
     val ih = icon.intrinsicHeight
+    val pixels = IntArray(96 * 96)
     for (size in listOf(96, 72, 48)) {
         val w = if (iw > 0 && ih > 0) (size.toDouble() * iw / maxOf(iw, ih)).roundToInt().coerceAtLeast(1) else size
         val h = if (iw > 0 && ih > 0) (size.toDouble() * ih / maxOf(iw, ih)).roundToInt().coerceAtLeast(1) else size
@@ -118,6 +129,10 @@ internal fun encodeAppIcon(source: Drawable): String? {
             val y = (size - h) / 2
             icon.setBounds(x, y, x + w, y + h)
             icon.draw(Canvas(bitmap))
+            // A PNG encoder accepts fully transparent canvases, but uploading
+            // one would mask launcher art and acknowledge an unusable icon.
+            bitmap.getPixels(pixels, 0, size, 0, 0, size, size)
+            if ((0 until size * size).none { pixels[it] ushr 24 != 0 }) continue
             val output = ByteArrayOutputStream()
             if (bitmap.compress(Bitmap.CompressFormat.PNG, 100, output) && output.size() <= 36 * 1024) {
                 return Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)

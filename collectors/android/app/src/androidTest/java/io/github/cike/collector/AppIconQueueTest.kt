@@ -4,6 +4,9 @@ package io.github.cike.collector
 
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.test.InstrumentationTestCase
 import android.util.Base64
@@ -70,6 +73,32 @@ class AppIconQueueTest : InstrumentationTestCase() {
         assertEquals(8, rows.length())
         assertEquals("Ready 10", rows.getJSONObject(0).getString("app"))
         assertEquals(24, calls)
+    }
+
+    fun testBlankAndBrokenDrawablesDoNotCountAsAnIcon() {
+        val blank = GradientDrawable().apply {
+            setColor(Color.TRANSPARENT)
+            setSize(16, 16)
+        }
+        assertNull(encodeAppIcon(blank))
+        val broken = object : GradientDrawable() {
+            override fun draw(canvas: Canvas) {
+                throw IllegalStateException("synthetic")
+            }
+        }
+        assertNull(tryEncodeAppIcon(broken))
+
+        val adaptive = AdaptiveIconDrawable(
+            ColorDrawable(Color.TRANSPARENT),
+            ColorDrawable(Color.RED),
+        )
+        val encoded = Base64.decode(checkNotNull(tryEncodeAppIcon(adaptive)), Base64.DEFAULT)
+        val rendered = BitmapFactory.decodeByteArray(encoded, 0, encoded.size)
+        try {
+            assertEquals(Color.RED, rendered.getPixel(rendered.width / 2, rendered.height / 2))
+        } finally {
+            rendered.recycle()
+        }
     }
 
     fun testRealInstalledIconAndAspectRatio() {
