@@ -10,6 +10,7 @@ from windows_locale import arguments
 from pathlib import PureWindowsPath
 import time
 from urllib.parse import urlsplit
+from urllib.error import HTTPError
 from urllib.request import Request, HTTPRedirectHandler, build_opener
 
 class NoRedirect(HTTPRedirectHandler):
@@ -104,6 +105,14 @@ def sample(app, path, ts, now, device_name, images, post):
     images.acknowledge(icon, post('sample', payload), now)
 
 
+def retry_message(text, error):
+    if isinstance(error, HTTPError):
+        if error.code == 401:
+            return text['credentials_rejected']
+        return text['retry'].format(kind=f'HTTP {error.code}')
+    return text['retry'].format(kind=type(error).__name__)
+
+
 def main(argv=None):
     text, help_requested = arguments(sys.argv[1:] if argv is None else argv)
     if help_requested:
@@ -158,7 +167,7 @@ def main(argv=None):
         except KeyboardInterrupt:
             return
         except (OSError, RuntimeError, ValueError) as error:
-            print(text['retry'].format(kind=type(error).__name__), flush=True)
+            print(retry_message(text, error), flush=True)
         time.sleep(5)
 
 if __name__ == '__main__':

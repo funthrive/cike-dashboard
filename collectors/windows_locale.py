@@ -14,6 +14,7 @@ MESSAGES = {
         'root': 'Use the domain root, without a URL path.',
         'credentials': 'Set the device ID and key before starting.',
         'rejected': 'The server did not accept the report.',
+        'credentials_rejected': 'HTTP 401: Check the dashboard address, device ID, and key. Retrying.',
         'retry': 'Collector will retry ({kind}).',
     },
     'zh-CN': {
@@ -26,6 +27,7 @@ MESSAGES = {
         'root': '请填写域名根地址，不要包含路径。',
         'credentials': '启动前请设置设备标识与设备密钥。',
         'rejected': '服务端没有确认这次上报。',
+        'credentials_rejected': 'HTTP 401：请核对仪表盘地址、设备标识与密钥。采集端将重试。',
         'retry': '采集端将重试（{kind}）。',
     },
 }
