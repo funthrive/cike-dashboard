@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import Fastify from 'fastify';
 import cookie from '@fastify/cookie';
 import { config } from '../src/config.js';
@@ -45,12 +46,18 @@ test('opt-in guest flows are isolated, non-cacheable, expiring and revocable',as
  policy=readGuestShare({mode:'public'});
  const anon=await view();
  assert.equal(anon.statusCode,200);assert.match(anon.body,/Active/);assertClean(anon);
+ const script=anon.body.match(/<script>(.*?)<\/script>/)?.[1];
+ assert.ok(script);
+ const scriptHash=createHash('sha256').update(script).digest('base64');
+ assert.ok(anon.headers['content-security-policy'].includes("script-src 'sha256-"+scriptHash+"'"));
+ assert.match(script,/pagehide.*persisted.*pageshow.*persisted.*location\.reload/);
  assert.match((await view({cike_locale:'zh-CN'})).body,/正在使用/);
  assert.equal((await post('fixture-passphrase')).statusCode,404);
  stealth=true; assert.match((await view()).body,/Status is not shared/);stealth=false;
  policy=readGuestShare({mode:'password',passwordHash:await hashGuestPassword('fixture-passphrase')});
  const locked=await view();
  assert.match(locked.body,/type="password"/);assertClean(locked);
+ assert.doesNotMatch(locked.body,/<script>/);
  assert.equal((await post('fixture-passphrase',{origin:'https://other.example.invalid'})).statusCode,403);
  assert.equal((await post('fixture-passphrase',{})).statusCode,403);
  const wrong=await post('wrong-password');assert.equal(wrong.statusCode,401);assertClean(wrong);

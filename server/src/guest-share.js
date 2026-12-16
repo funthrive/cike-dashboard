@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { config } from './config.js';
 import { currentStatus } from './merge.js';
@@ -7,6 +7,11 @@ import { requestLanguage } from './ui-language.js';
 const derive = promisify(scrypt);
 const cookie = '__Secure-cike_share';
 const ttlSeconds = 2 * 60 * 60;
+const pagePolicy = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
+// no-store controls HTTP caching, not every browser's frozen history snapshot.
+// Clear a suspended card before it can be restored and recheck at the server.
+const returnGuard = "const hide=()=>{const s=document.querySelector('.state');if(s)s.hidden=true};addEventListener('pagehide',e=>{if(e.persisted)hide()});addEventListener('pageshow',e=>{if(e.persisted){hide();location.reload()}});";
+const returnGuardSha = createHash('sha256').update(returnGuard).digest('base64');
 const words = {
   'zh-CN': {title:'此刻 · 访客状态', summary:'只展示当前活动状态，不包含身份、应用或历史。', secret:'访客密码', enter:'查看状态',
     deny:'无法进入，请检查访客密码。', wait:'尝试过多，请稍后再试。', refresh:'刷新状态', exit:'退出访客查看',
@@ -25,6 +30,7 @@ function page(req, reply, { state, locked=false, alert, canLeave=false }={}) {
        <button type="submit">${w.enter}</button></form>`
     : `<p class="state">${w[state]}</p><a href="/share">${w.refresh}</a>
        ${canLeave?`<form action="/share/logout" method="post"><button type="submit">${w.exit}</button></form>`:''}`;
+  if (!locked) reply.header('Content-Security-Policy', pagePolicy + "; script-src 'sha256-" + returnGuardSha + "'");
   return reply.type('text/html; charset=utf-8').send(`<!doctype html><html lang="${lang}"><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1"><title>${w.title}</title>
     <style>:root{color-scheme:light dark;--sky:#edf3fa;--card:#f9fcff;--text:#152d49;--muted:#40566c;--line:#b9ccdf;--link:#145183}
@@ -35,7 +41,7 @@ function page(req, reply, { state, locked=false, alert, canLeave=false }={}) {
     a{display:inline-block;margin:4px 8px 0 0;color:var(--link)}button{border:1px solid var(--line);background:var(--sky);color:var(--text)}
     :focus-visible{outline:3px solid var(--link);outline-offset:2px}
     @media(prefers-color-scheme:dark){:root{--sky:#132031;--card:#192a40;--text:#f0f5fc;--muted:#c1d4ea;--line:#4d6b8b;--link:#a9d9ff}}</style>
-    <main><h1>${w.title}</h1><p>${w.summary}</p>${alert?`<p role="alert">${w[alert]}</p>`:''}${body}<a href="/auth/login">${w.owner}</a></main></html>`);
+    <main><h1>${w.title}</h1><p>${w.summary}</p>${alert?`<p role="alert">${w[alert]}</p>`:''}${body}<a href="/auth/login">${w.owner}</a></main>${locked?"":`<script>${returnGuard}</script>`}</html>`);
 }
 
 export async function registerGuestShare(app, { readStatus=currentStatus, settings=()=>config.guestShare,
@@ -74,7 +80,7 @@ export async function registerGuestShare(app, { readStatus=currentStatus, settin
   app.addHook('onRequest', async (_req,reply)=>{
     reply.header('Cache-Control','private, no-store').header('Referrer-Policy','same-origin')
       .header('X-Robots-Tag','noindex, nofollow, noarchive').header('X-Content-Type-Options','nosniff')
-      .header('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
+      .header('Content-Security-Policy',pagePolicy);
   });
   app.addContentTypeParser('application/x-www-form-urlencoded',{parseAs:'string'},(_req,body,done)=>done(null,new URLSearchParams(body)));
   app.get('/share',async(req,reply)=>{
