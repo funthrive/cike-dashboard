@@ -71,7 +71,7 @@ npm --prefix server start
 
 ### Windows
 
-在有交互式桌面的 Windows 电脑上下载同一份源码，安装 Python 3，无需第三方包。打开 PowerShell，进入仓库根目录，运行：
+在有交互式桌面的 Windows 电脑上克隆或下载并解压**整个源码仓库**，安装 Python 3，无需第三方包。采集脚本依赖 `collectors` 目录下的同级模块，单独下载 `windows.py` 无法运行。公开仓库提供的是源码，不提供预构建 Windows 安装包或 Windows 自动更新渠道。打开 PowerShell，进入仓库根目录，运行：
 
 ```powershell
 $env:ACTIVITY_URL = Read-Host "最终 HTTPS 地址"

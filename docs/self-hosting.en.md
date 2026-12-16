@@ -71,7 +71,7 @@ Under Settings → Devices → My devices (设置 → 设备 → 我的设备), 
 
 ### Windows
 
-On a Windows computer with an interactive desktop, clone the same source and install Python 3. This script needs no third-party Python dependencies. In PowerShell, from the repository root:
+On a Windows computer with an interactive desktop, clone or download and extract the **entire repository** and install Python 3. The collector uses sibling modules in the `collectors` directory, so downloading only `windows.py` is not sufficient. The public repository provides source, not a prebuilt Windows installer or a Windows update channel. In PowerShell, from the repository root:
 
 ```powershell
 $env:ACTIVITY_URL = Read-Host "Final HTTPS origin"
