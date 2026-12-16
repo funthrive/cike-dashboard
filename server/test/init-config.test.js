@@ -12,8 +12,9 @@ test('first run writes a private config next to the script without printing or r
   const src = join(dir, 'src');
   const reader = join(src, 'config.mjs');
   const language = join(src, 'ui-language.js');
+  const guestPolicy = join(src, 'guest-share-policy.js');
   t.after(() => {
-    for (const path of [file, script, reader, language]) {
+    for (const path of [file, script, reader, language, guestPolicy]) {
       try { unlinkSync(path); } catch (error) { if (error.code !== 'ENOENT') throw error; }
     }
     rmdirSync(src);
@@ -24,6 +25,7 @@ test('first run writes a private config next to the script without printing or r
   mkdirSync(src);
   copyFileSync(new URL('../src/ui-language.js', import.meta.url), language);
   copyFileSync(new URL('../src/config.js', import.meta.url), reader);
+  copyFileSync(new URL('../src/guest-share-policy.js', import.meta.url), guestPolicy);
   const env = { ...process.env, CIKE_LANGUAGE: 'en' };
   delete env.NODE_TEST_CONTEXT;
   const load = () => spawnSync(process.execPath, [reader], { env, encoding: 'utf8' });

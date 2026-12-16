@@ -72,6 +72,19 @@ npm --prefix server start
 
 Leave it running and open your HTTPS domain. A signed-out visitor should see the Feishu sign-in control, not device activity. After the administrator signs in, an empty dashboard is expected on a new installation. Use a service manager for persistent hosting.
 
+## Optional guest status page
+
+The public source edition defaults to private. The separate `/share` page is disabled unless the self-hosting operator explicitly sets `guestShare` in `server/config.json` and restarts the server:
+
+- `"guestShare": { "mode": "off" }`: disabled (the same as omitting it).
+- `"guestShare": { "mode": "public" }`: anyone with your domain can see the current coarse status at `https://moment.example.org/share`. Do not enable this if that status itself is private.
+- Password mode: run `node server/guest-password.mjs` from the repository root in an interactive local terminal. Enter a unique passphrase of at least 12 UTF-8 bytes twice; it is not shown on screen. Under `guestShare`, paste the **generated JSON object** (mode and hash), not the password. Send the `/share` URL and passphrase separately, through channels you trust.
+
+Guests only see Active, Idle, Away, or Status is not shared when stealth is on. They cannot see app or device names, original icons or attachments, posts, location, AI information, history, settings, or the Feishu dashboard. Feishu remains the separate sign-in path for administrators and approved family members; the guest view is not a replacement. Password submission is a same-origin HTTPS form, and the guest cookie is scoped to `/share` for up to two hours. Do not place a password in a URL. Reload the page to refresh the status.
+
+To revoke access, switch to `off` and restart. To rotate a password, generate a new hash, replace the whole `guestShare` object and restart; previous guest sessions are invalidated by restarting. Do not configure a reverse proxy or CDN to cache `/share` responses. The server limits password attempts; behind an untrusted reverse proxy visitors may share the same attempt limit. This cannot recall anything a visitor already saw or copied.
+
+
 ## Connect a device
 
 Under Settings → Devices → My devices (设置 → 设备 → 我的设备), expand the Add device control, choose computer or phone/tablet, name it, and register it. **Use a different registration for each device. The key is shown once.** Transfer the server address, ID, and device key to that collector privately, then confirm you have saved them. A Feishu App Secret never goes into a collector.

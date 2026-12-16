@@ -1,3 +1,4 @@
+import { registerGuestShare } from './guest-share.js';
 import { startupMessage } from './ui-language.js';
 import Fastify from 'fastify';
 import cookie from '@fastify/cookie';
@@ -26,6 +27,7 @@ app.addHook('onError', async (req, reply, err) => {
 });
 await app.register(cookie);
 await app.register(registerAuth);
+await app.register(registerGuestShare);
 await app.register(registerIngest);
 await app.register(registerApi);
 await app.register(registerHealth);

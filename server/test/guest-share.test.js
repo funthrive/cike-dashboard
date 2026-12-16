@@ -1,0 +1,83 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import Fastify from 'fastify';
+import cookie from '@fastify/cookie';
+import { config } from '../src/config.js';
+import { db, setSetting } from '../src/db.js';
+import { registerApi } from '../src/api.js';
+import { registerAuth } from '../src/auth.js';
+import { registerGuestShare } from '../src/guest-share.js';
+import { hashGuestPassword,readGuestShare } from '../src/guest-share-policy.js';
+import { signSession } from '../src/util.js';
+
+test('opt-in guest flows are isolated, non-cacheable, expiring and revocable',async t=>{
+ const app=Fastify();t.after(async()=>{await app.close();db.close();});
+ const origin='https://cike.example.invalid';
+ Object.assign(config,{baseUrl:origin,admins:['fixture-owner'],allowedUsers:['fixture-member'],authDisabled:false});
+ setSetting('member_see_live',true);
+ let policy=readGuestShare(undefined);
+ let stealth=false, checks=0, now=1800000000000;
+ const sample={status:'active',primary:{name:'SECRET DEVICE',app:'SECRET APP',title:'SECRET TITLE'},
+  devices:[{id:'SECRET ID',icon:'a'.repeat(64)}],loc:{lat:112.345},ai:{status:'SECRET AI'},
+  dailyShare:{text:'SECRET POST'}};
+ await app.register(cookie);
+ await app.register(registerAuth);
+ await app.register(registerGuestShare,{settings:()=>policy,origin:()=>origin,clock:()=>now,
+  readStatus:()=>{checks++;return {...sample,stealth};}});
+ await app.register(registerApi,{weatherStore:{read:()=>({})}});
+ const view=(cookies={},headers={})=>app.inject({url:'/share',cookies,headers});
+ const post=(password,headers={origin},cookies={})=>app.inject({method:'POST',url:'/share/password',cookies,
+  headers:{'content-type':'application/x-www-form-urlencoded',...headers},payload:new URLSearchParams({password}).toString()});
+ const assertClean=r=>{
+  assert.equal(r.headers['cache-control'],'private, no-store');
+  assert.equal(r.headers['referrer-policy'],'same-origin');
+  assert.match(r.headers['content-security-policy'],/frame-ancestors 'none'/);
+  assert.doesNotMatch(r.body,/SECRET|112\.345|[a]{64}|fixture-passphrase/);
+ };
+ const session=(role,openId)=>({ads_session:signSession({role,user:{openId},exp:Date.now()+60000})});
+ const owner=session('admin','fixture-owner'), member=session('member','fixture-member');
+ const preview={...owner,ads_as_member:'1'};
+ assert.throws(()=>readGuestShare({mode:'password',password:'fixture-passphrase'}));
+ assert.throws(()=>readGuestShare({mode:'unknown'}));
+ assert.equal((await view()).statusCode,404);
+ assert.equal((await post('fixture-passphrase')).statusCode,404);
+ assert.equal(checks,0);
+ policy=readGuestShare({mode:'public'});
+ const anon=await view();
+ assert.equal(anon.statusCode,200);assert.match(anon.body,/Active/);assertClean(anon);
+ assert.match((await view({cike_locale:'zh-CN'})).body,/正在使用/);
+ assert.equal((await post('fixture-passphrase')).statusCode,404);
+ stealth=true; assert.match((await view()).body,/Status is not shared/);stealth=false;
+ policy=readGuestShare({mode:'password',passwordHash:await hashGuestPassword('fixture-passphrase')});
+ const locked=await view();
+ assert.match(locked.body,/type="password"/);assertClean(locked);
+ assert.equal((await post('fixture-passphrase',{origin:'https://other.example.invalid'})).statusCode,403);
+ assert.equal((await post('fixture-passphrase',{})).statusCode,403);
+ const wrong=await post('wrong-password');assert.equal(wrong.statusCode,401);assertClean(wrong);
+ const good=await post('fixture-passphrase');assert.equal(good.statusCode,303);assert.equal(good.headers.location,'/share');
+ const token=good.cookies[0];
+ assert.equal(token.name,'__Secure-cike_share');
+ assert.equal(token.path,'/share');assert.ok(token.secure&&token.httpOnly);assert.equal(token.sameSite,'Strict');
+ const guest={[token.name]:token.value};
+ const granted=await view(guest);assert.match(granted.body,/Active/);assertClean(granted);
+ for(const path of ['/api/current','/api/settings','/api/weather','/api/ai/overview','/api/track','/api/icons/'+'a'.repeat(64)]){
+  assert.equal((await app.inject({url:path,cookies:guest})).statusCode,401,path);
+ }
+ assert.equal((await app.inject({url:'/auth/me',cookies:guest})).json().user,null);
+ assert.equal((await app.inject({url:'/api/settings',cookies:owner})).statusCode,200);
+ assert.equal((await app.inject({url:'/api/current',cookies:member})).statusCode,200);
+ assert.equal((await app.inject({url:'/api/current',cookies:preview})).statusCode,200);
+ for(const cookies of [member,preview])assert.equal((await app.inject({url:'/api/settings',cookies})).statusCode,403);
+ assert.match((await view({[token.name]:token.value.slice(0,-1)+(token.value.endsWith('a')?'b':'a')})).body,/type="password"/);
+ const exit=await app.inject({method:'POST',url:'/share/logout',headers:{origin},cookies:guest});
+ assert.equal(exit.statusCode,303);assert.equal(exit.cookies[0].maxAge,0);
+ const oldPolicy=policy;
+ policy=readGuestShare({mode:'password',passwordHash:await hashGuestPassword('another-fixture-passphrase')});
+ assert.match((await view(guest)).body,/type="password"/);
+ policy=oldPolicy;now+=2*60*60*1000;
+ assert.match((await view(guest)).body,/type="password"/);
+ for(let i=0;i<8;i++)assert.equal((await post('wrong-password')).statusCode,401);
+ const limited=await post('fixture-passphrase');assert.equal(limited.statusCode,429);assertClean(limited);
+ policy=readGuestShare({mode:'off'});assert.equal((await view(guest)).statusCode,404);
+ assert.equal((await app.inject({url:'/share/attachments/synthetic',cookies:guest})).statusCode,404);
+});

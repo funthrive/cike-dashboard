@@ -1,3 +1,4 @@
+import { readGuestShare } from './guest-share-policy.js';
 import { startupMessage } from './ui-language.js';
 import { readFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
@@ -35,6 +36,7 @@ if (!testing && (typeof raw.sessionSecret !== 'string' || raw.sessionSecret.leng
 }
 export const configPath = file;
 export const config = {
+  guestShare: readGuestShare(raw.guestShare),
   port,
   host: '127.0.0.1',
   baseUrl: testing ? 'http://127.0.0.1:' + port : publicOrigin.origin,
