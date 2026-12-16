@@ -110,3 +110,32 @@ test('opt-in guest flows are isolated, non-cacheable, expiring and revocable',as
  policy=readGuestShare({mode:'off'});assert.equal((await view(guest)).statusCode,404);
  assert.equal((await app.inject({url:'/share/attachments/synthetic',cookies:guest})).statusCode,404);
 });
+
+test('initial guest password verification cannot grant a session after rotation',async t=>{
+ const app=Fastify();t.after(()=>app.close());
+ const origin='https://cike.example.invalid';
+ const previous=readGuestShare({mode:'password',passwordHash:await hashGuestPassword('fixture-before')});
+ const rotated=readGuestShare({mode:'password',passwordHash:await hashGuestPassword('fixture-after')});
+ let policy=previous,rotateOnRead=false,statusReads=0;
+ await app.register(cookie);
+ await app.register(registerGuestShare,{origin:()=>origin,settings:()=>{
+  const snapshot=policy;
+  // Rotate right after the first policy snapshot, before asynchronous scrypt completes.
+  if(rotateOnRead){rotateOnRead=false;policy=rotated;}
+  return snapshot;
+ },readStatus:()=>{statusReads++;return {status:'active'};}});
+ const post=password=>app.inject({method:'POST',url:'/share/password',headers:{origin,
+  'content-type':'application/x-www-form-urlencoded'},payload:new URLSearchParams({password}).toString()});
+ const get=(cookies={})=>app.inject({url:'/share',cookies});
+ const first=await get();assert.match(first.body,/type="password"/);
+ rotateOnRead=true;
+ const stale=await post('fixture-before');
+ assert.equal(stale.statusCode,403);assert.equal(stale.headers['set-cookie'],undefined);
+ assert.equal(stale.headers.location,undefined);assert.equal(statusReads,0);
+ assert.match((await get()).body,/type="password"/);
+ const fresh=await post('fixture-after');
+ assert.equal(fresh.statusCode,303);assert.equal(fresh.headers.location,'/share');
+ const [session]=fresh.cookies;
+ const authorized=await get({[session.name]:session.value});
+ assert.match(authorized.body,/Active/);assert.equal(statusReads,1);
+});
