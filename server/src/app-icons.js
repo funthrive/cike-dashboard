@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { appKey } from './apps.js';
+import { iconIdentity } from './icon-identity.js';
 import { db, getSettings } from './db.js';
 import { isBlacklisted, stealthActive } from './util.js';
 
@@ -45,7 +46,11 @@ for (const [name, { aliases, nativeSize }] of Object.entries(manifest)) {
   const hash = createHash('sha256').update(bytes).digest('hex');
   const keys = new Set(aliases.map(appKey));
   const item = { hash, png: bytes, keys, clear: nativeSize >= 128 && bytes.readUInt32BE(16) >= 128 };
-  for (const key of keys) catalogByKey.set(key, item);
+  // Catalog alias equivalence must be explicitly listed by that artwork.
+  for (const raw of aliases) {
+    const key = iconIdentity(raw);
+    if (key) catalogByKey.set(key, catalogByKey.has(key) && catalogByKey.get(key)?.hash !== hash ? null : item);
+  }
   catalogByHash.set(hash, item);
 }
 function catalogAllowed(settings, item) {
@@ -54,25 +59,28 @@ function catalogAllowed(settings, item) {
 
 const upsert = db.prepare(`INSERT INTO app_icons(device_id,app_key,raw_app,hash,png,updated_at)
   VALUES(?,?,?,?,?,?) ON CONFLICT(device_id,app_key) DO UPDATE SET raw_app=excluded.raw_app,
-  hash=excluded.hash,png=excluded.png,updated_at=excluded.updated_at WHERE app_icons.hash<>excluded.hash`);
+  hash=excluded.hash,png=excluded.png,updated_at=excluded.updated_at WHERE app_icons.hash<>excluded.hash
+  AND substr(excluded.png,17,4)>=substr(app_icons.png,17,4)`);
 const find = db.prepare('SELECT png,raw_app FROM app_icons WHERE hash=?');
 const index = db.prepare(
-  'SELECT app_key,device_id,hash,raw_app,substr(png,17,4) AS png_width FROM app_icons ORDER BY updated_at DESC'
+  'SELECT device_id,hash,raw_app,substr(png,17,4) AS png_width FROM app_icons ORDER BY updated_at DESC'
 );
 let registry;
 function loadRegistry() {
   if (registry) return registry;
-  const exact = new Map(),
-    any = new Map();
+  const exact = new Map();
   const settings = getSettings();
   for (const row of index.iterate()) {
-    if (isBlacklisted(settings, row.raw_app)) continue;
+    const raw = iconIdentity(row.raw_app);
+    if (!raw || isBlacklisted(settings, row.raw_app)) continue;
     const width = row.png_width.length === 4 ? Buffer.from(row.png_width).readUInt32BE() : 0;
-    const icon = { hash: row.hash, width };
-    exact.set(row.device_id + '\0' + row.app_key, icon);
-    if (!any.has(row.app_key)) any.set(row.app_key, icon);
+    const key = row.device_id + '\0' + raw;
+    const previous = exact.get(key);
+    // Legacy records are usable only when their stored raw source actually
+    // matches; read them in place without migrating or guessing their siblings.
+    if (!previous || width > previous.width) exact.set(key,{hash:row.hash,width});
   }
-  registry = { exact, any };
+  registry = exact;
   return registry;
 }
 export function resetIcons() {
@@ -80,23 +88,27 @@ export function resetIcons() {
 }
 
 export function iconFor(raw, device) {
-  if (!raw) return null;
-  const key = appKey(raw);
-  const { exact, any } = loadRegistry();
-  const observed = exact.get(device + '\0' + key) ?? any.get(key);
+  const key = iconIdentity(raw);
+  const settings=getSettings();
+  if (!key || isBlacklisted(settings,raw)) return null;
+  const observed = loadRegistry().get(device + '\0' + key);
   const item = catalogByKey.get(key);
   // Visibly sharper, same-product artwork can beat a legacy tiny capture. Keep
   // modern device-specific images and never replace a capture with a function glyph.
   if (observed && (observed.width >= 64 || !item?.clear)) return observed.hash;
-  if (item && catalogAllowed(getSettings(), item)) return item.hash;
+  if (item && catalogAllowed(settings, item)) return item.hash;
   return observed?.hash ?? null;
 }
 
 export function decorateSummary(summary) {
   for (const a of summary.apps) {
     const best = a.devices.slice().sort((x, y) => y.foregroundMs - x.foregroundMs)[0];
-    a.icon = iconFor(a.app, best?.id);
-    for (const d of a.devices) d.icon = iconFor(a.app, d.id);
+    a.icon = iconFor(a.iconSourceRaw, best?.id);
+    delete a.iconSourceRaw;
+    for (const d of a.devices) {
+      d.icon=iconFor(d.iconSourceRaw,d.id);
+      delete d.iconSourceRaw;
+    }
   }
   return summary;
 }
@@ -108,10 +120,12 @@ export function storeIcons(device, icons, allowed) {
   let saved = 0;
   for (const item of icons.slice(0, 8)) {
     if (typeof item?.app !== 'string' || !allowed.has(item.app) || isBlacklisted(settings, item.app)) continue;
+    const raw = iconIdentity(item.app);
+    if (!raw) continue;
     const bytes = decode(item.png);
     if (!bytes) continue;
     const hash = createHash('sha256').update(bytes).digest('hex');
-    const n = upsert.run(device, appKey(item.app), item.app, hash, bytes, Date.now()).changes;
+    const n = upsert.run(device, 'raw-v1:' + raw, item.app, hash, bytes, Date.now()).changes;
     if (n) resetIcons();
     saved += Number(n);
   }

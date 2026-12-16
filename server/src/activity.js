@@ -2,6 +2,7 @@
 // Intervals are [start,end). All comparisons use device time in ms.
 import { screenRoutine } from './routine.js';
 import { appKey, appLabel } from './apps.js';
+import { iconIdentity } from './icon-identity.js';
 
 export const HEARTBEAT_TTL = 180_000;
 export const MOBILE_HOLD = 150_000; // Android reports changes and a 120s keepalive.
@@ -240,6 +241,11 @@ export function summarize(segments, from, to) {
     }
     deviceTime(devices, s);
     deviceTime(a.devices, s);
+    const iconRaw = iconIdentity(s.app);
+    for (const iconScope of [a, a.devices.get(s.device)]) {
+      if (!Object.hasOwn(iconScope,'iconSourceRaw')) iconScope.iconSourceRaw = s.app;
+      else if (iconIdentity(iconScope.iconSourceRaw) !== iconRaw) iconScope.iconSourceRaw = null;
+    }
     extendUnion(a.frontUnion, s.start, s.end);
     if (!s.idle) extendUnion(a.activeUnion, s.start, s.end);
     if (s.role !== 'primary') continue;
