@@ -8,9 +8,9 @@ const derive = promisify(scrypt);
 const cookie = '__Secure-cike_share';
 const ttlSeconds = 2 * 60 * 60;
 const pagePolicy = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
-// no-store controls HTTP caching, not every browser's frozen history snapshot.
-// Clear a suspended card before it can be restored and recheck at the server.
-const returnGuard = "const hide=()=>{const s=document.querySelector('.state');if(s)s.hidden=true};addEventListener('pagehide',e=>{if(e.persisted)hide()});addEventListener('pageshow',e=>{if(e.persisted){hide();location.reload()}});";
+// no-store does not invalidate an open page or every frozen browser snapshot.
+// Conceal on blur/hide, then recheck once on return. No timers or polling.
+const returnGuard = "let paused=false,checking=false;const pause=()=>{paused=true;const s=document.querySelector('.state');if(s)s.hidden=true};const resume=()=>{if(!paused||checking||document.visibilityState!=='visible')return;checking=true;location.reload()};addEventListener('blur',pause);addEventListener('focus',resume);document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else if(document.hasFocus())resume()});addEventListener('pagehide',e=>{if(e.persisted)pause()});addEventListener('pageshow',e=>{if(e.persisted){pause();resume()}});if(document.hidden)pause();";
 const returnGuardSha = createHash('sha256').update(returnGuard).digest('base64');
 const words = {
   'zh-CN': {title:'此刻 · 访客状态', summary:'只展示当前活动状态，不包含身份、应用或历史。', secret:'访客密码', enter:'查看状态',

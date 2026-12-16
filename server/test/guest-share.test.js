@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { runInNewContext } from 'node:vm';
 import Fastify from 'fastify';
 import cookie from '@fastify/cookie';
 import { config } from '../src/config.js';
@@ -50,7 +51,28 @@ test('opt-in guest flows are isolated, non-cacheable, expiring and revocable',as
  assert.ok(script);
  const scriptHash=createHash('sha256').update(script).digest('base64');
  assert.ok(anon.headers['content-security-policy'].includes("script-src 'sha256-"+scriptHash+"'"));
- assert.match(script,/pagehide.*persisted.*pageshow.*persisted.*location\.reload/);
+ assert.match(script,/pagehide.*persisted.*pageshow.*persisted/);
+ assert.match(script,/checking.*location\.reload/);
+ assert.match(script,/blur.+focus.+visibilitychange/);
+ assert.doesNotMatch(script,/setTimeout|setInterval|fetch\(/);
+ function guard(startHidden=false) {
+  const handlers=new Map(),state={hidden:false};
+  let count=0,focus=true;
+  const doc={hidden:startHidden,visibilityState:startHidden?'hidden':'visible',hasFocus:()=>focus,
+    querySelector:()=>state,addEventListener:(id,fn)=>handlers.set(id,fn)};
+  runInNewContext(script,{document:doc,location:{reload:()=>count++},addEventListener:(id,fn)=>handlers.set(id,fn)});
+  return {state,count:()=>count,fire:(id,e={})=>handlers.get(id)(e),setVisibility:(hidden,f)=>{doc.hidden=hidden;doc.visibilityState=hidden?'hidden':'visible';focus=f;}};
+ }
+ const focused=guard();focused.fire('focus');assert.equal(focused.count(),0);
+ focused.fire('blur');assert.equal(focused.state.hidden,true);
+ focused.setVisibility(true,false);focused.fire('visibilitychange');
+ assert.equal(focused.count(),0);
+ focused.setVisibility(false,true);focused.fire('visibilitychange');focused.fire('focus');focused.fire('pageshow',{persisted:true});
+ assert.equal(focused.count(),1);
+ const background=guard(true);
+ assert.equal(background.state.hidden,true);assert.equal(background.count(),0);
+ background.setVisibility(false,false);background.fire('visibilitychange');assert.equal(background.count(),0);
+ background.setVisibility(false,true);background.fire('focus');assert.equal(background.count(),1);
  assert.match((await view({cike_locale:'zh-CN'})).body,/正在使用/);
  assert.equal((await post('fixture-passphrase')).statusCode,404);
  stealth=true; assert.match((await view()).body,/Status is not shared/);stealth=false;
