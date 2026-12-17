@@ -1,22 +1,29 @@
 import { bilingual, uiLanguage } from '../locale';
 import { copy } from './../translations';
-import { useRef, useState, type ReactNode, type PointerEvent } from 'react';
+import { useCallback, useRef, useState, type ReactNode, type PointerEvent } from 'react';
 import { AppIcon } from './AppIcon';
-import { rankSourcePair } from './rankSourcePair';
 import { Breakdown, TotalsByDevice, type DeviceTime } from './DeviceTime';
 import { Link, useNavigate } from 'react-router-dom';
 import { appColor, fmtDur, HOUR, pad } from '../api';
 import { Icon } from './Icon';
 
 function RankArtwork({ app }: { app: AppStat }) {
-  const pair = !app.icon ? rankSourcePair(app.devices) : null;
-  if (!pair) return <AppIcon hash={app.icon} label={app.label} />;
+  const hashes = [...new Set([app.icon, ...app.devices.map(device => device.icon)].filter((hash): hash is string => !!hash && /^[a-f0-9]{64}$/.test(hash)))];
+  const [scores, setScores] = useState<Record<string, number>>({});
+  const report = useCallback((hash: string, score: number) => {
+    setScores(old => old[hash] === score ? old : { ...old, [hash]: score });
+  }, []);
+  const best = hashes.reduce<string | undefined>((winner, hash) =>
+    (scores[hash] ?? 0) > (winner ? scores[winner] : 0) ? hash : winner, undefined);
+  if (hashes.length < 2) return <AppIcon hash={hashes[0]} label={app.label} />;
   return (
     <span className="rank-artwork" aria-hidden="true">
-      <span className="rank-artwork-default"><AppIcon label={app.label} /></span>
-      <span className="rank-artwork-pair">
-        {pair.map(hash => <AppIcon key={hash} hash={hash} label={app.label} size={20} />)}
-      </span>
+      {!best && <AppIcon label={app.label} />}
+      {hashes.map(hash => (
+        <span key={hash} className={'rank-artwork-candidate' + (hash === best ? ' selected' : '')}>
+          <AppIcon hash={hash} label={app.label} onResolution={report} />
+        </span>
+      ))}
     </span>
   );
 }

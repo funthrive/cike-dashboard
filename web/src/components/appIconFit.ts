@@ -6,7 +6,7 @@ const MAX_ZOOM = 1.6;
 export const nominalIconFit = { x: 0, y: 0, scale: MIN_ZOOM };
 
 /** Center and size a logo by its visible content, not its transparent PNG padding. */
-export function fitIconAlpha(pixels: Uint8ClampedArray, size: number) {
+function fitIconDetails(pixels: Uint8ClampedArray, size: number) {
   // Only reinterpret a uniform white matte when all four edges strongly
   // agree, and a small graphic is visibly separated from those edges.
   // Preserve opaque white artwork, colored tiles and transparent artwork.
@@ -61,15 +61,21 @@ export function fitIconAlpha(pixels: Uint8ClampedArray, size: number) {
     x: (0.5 - (left + right + 1) / (2 * size)) * 100 * scale,
     y: (0.5 - (top + bottom + 1) / (2 * size)) * 100 * scale,
     scale,
+    coverage: longest,
   };
+}
+
+export function fitIconAlpha(pixels: Uint8ClampedArray, size: number) {
+  const { x, y, scale } = fitIconDetails(pixels, size);
+  return { x, y, scale };
 }
 
 // A decoded file can still be a collector placeholder. Reject an empty
 // canvas or a uniformly near-white square, but keep a white glyph on alpha,
 // tiny valid marks and solid color artwork.
-type IconFit = typeof nominalIconFit & { darkBackdrop?: true };
+type IconFit = typeof nominalIconFit & { darkBackdrop?: true; coverage?: number };
 
-export function fitRenderableIcon(pixels: Uint8ClampedArray, size: number): IconFit | null {
+export function fitRenderableIcon(pixels: Uint8ClampedArray, size: number, includeCoverage = false): IconFit | null {
   let visible = 0, white = 0, clear = 0, solid = 0, pale = 0;
   const count = size * size;
   for (let i = 0; i < count * 4; i += 4) {
@@ -85,7 +91,7 @@ export function fitRenderableIcon(pixels: Uint8ClampedArray, size: number): Icon
     if (pixels[i + 3] >= 250 && Math.min(pixels[i],pixels[i + 1],pixels[i + 2]) >= 253) white++;
   }
   if (visible === 0 || white === count) return null;
-  const fit = fitIconAlpha(pixels,size);
+  const fit: IconFit = includeCoverage ? fitIconDetails(pixels,size) : fitIconAlpha(pixels,size);
   // Apply a darker backing only to a pale, nearly monochrome glyph with
   // genuine transparency. Never recolor the artwork or opaque colored tiles.
   return clear >= count * .15 && solid >= 4 && pale >= solid * .9
@@ -113,7 +119,7 @@ export function measureIconFit(hash: string, image: HTMLImageElement) {
     const w = image.naturalWidth * ratio;
     const h = image.naturalHeight * ratio;
     context.drawImage(image, (SIZE - w) / 2, (SIZE - h) / 2, w, h);
-    result = fitRenderableIcon(context.getImageData(0, 0, SIZE, SIZE).data, SIZE);
+    result = fitRenderableIcon(context.getImageData(0, 0, SIZE, SIZE).data, SIZE, true);
   } catch {
     // Canvas restrictions are not proof that the icon is blank. Don't cache.
     return nominalIconFit;

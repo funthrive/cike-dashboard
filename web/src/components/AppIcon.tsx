@@ -3,7 +3,7 @@ import { appColor } from '../api';
 import { cachedIconFit, measureIconFit } from './appIconFit';
 import './AppIcon.css';
 
-export function AppIcon({ hash, label, size = 36 }: { hash?: string | null; label: string; size?: number }) {
+export function AppIcon({ hash, label, size = 36, onResolution }: { hash?: string | null; label: string; size?: number; onResolution?: (hash: string, score: number) => void }) {
   const [failed, setFailed] = useState<string | null>(null);
   // A dropped radio connection must not permanently replace a real icon with a letter.
   // Retry on the next online event, never in a loop for a missing/forbidden icon.
@@ -18,6 +18,12 @@ export function AppIcon({ hash, label, size = 36 }: { hash?: string | null; labe
   const available = hash && hash !== failed && /^[a-f0-9]{64}$/.test(hash) ? hash : null;
   const fit = available ? (measured?.hash === available ? measured.fit : cachedIconFit(available)) : null;
   const ready = Boolean(fit && available && measured?.hash === available && measured.node === imageNode.current);
+  const bound = ready && fit && measured?.node;
+  const score = bound ? Math.max(1, Math.round(Math.max(bound.naturalWidth, bound.naturalHeight) * (fit?.coverage ?? 0))) : 0;
+  useEffect(() => {
+    if (hash && onResolution) onResolution(hash, score);
+    return () => { if (hash && onResolution) onResolution(hash, 0); };
+  }, [hash, score, onResolution]);
   const style = { '--app-icon-default-size': size + 'px', '--app-icon-accent': appColor(label) } as CSSProperties;
   return (
     <span className={'app-icon' + (ready ? ' loaded' : '') + (ready && fit?.darkBackdrop ? ' contrast-backing' : '')} aria-hidden="true" style={style}>
