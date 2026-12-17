@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { appKey } from './apps.js';
 import { iconIdentity } from './icon-identity.js';
-import { isFullyTransparentPng } from './icon-visible-alpha.js';
+import { isUnrenderableIconPng } from './icon-visible-alpha.js';
 import { db, getSettings } from './db.js';
 import { isBlacklisted, stealthActive } from './util.js';
 
@@ -23,7 +23,7 @@ function decode(png) {
   const width = bytes.readUInt32BE(16),
     height = bytes.readUInt32BE(20);
   if (width < 16 || width > 96 || height !== width) return;
-  if (isFullyTransparentPng(bytes)) return;
+  if (isUnrenderableIconPng(bytes)) return;
   return bytes;
 }
 
@@ -61,7 +61,7 @@ function catalogAllowed(settings, item) {
 
 // As each exact source reports again, a confirmed empty legacy row can
 // recover even if the first usable replacement is smaller. No DB migration.
-db.function('stored_icon_is_empty', { deterministic: true }, (png) => Number(isFullyTransparentPng(png)));
+db.function('stored_icon_is_empty', { deterministic: true }, (png) => Number(isUnrenderableIconPng(png)));
 const upsert = db.prepare(`INSERT INTO app_icons(device_id,app_key,raw_app,hash,png,updated_at)
   VALUES(?,?,?,?,?,?) ON CONFLICT(device_id,app_key) DO UPDATE SET raw_app=excluded.raw_app,
   hash=excluded.hash,png=excluded.png,updated_at=excluded.updated_at WHERE app_icons.hash<>excluded.hash

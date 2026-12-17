@@ -62,3 +62,43 @@ test('a blank upload cannot erase a usable icon and an old blank can recover on 
   assert.equal(iconFor(app,'legacy'),hash(old));
   assert.equal(iconFor(app,'first'),hash(newer));
 });
+
+test('near-white placeholder cannot displace a real capture, and smaller real artwork repairs only its own source', () => {
+  const app='FixtureWhite';
+  const useful=icon(64,{visible:35});
+  const pale=flat(96,254);
+  const put=(device,png)=>storeIcons(device,[{app,png:png.toString('base64')}],new Set([app]));
+  assert.equal(put('white-own',useful),1);
+  assert.equal(put('white-own',pale),0);
+  assert.equal(put('white-new',pale),0);
+  assert.equal(put('white-rgb',flat(96,253,false,false)),0);
+  const insert=db.prepare('INSERT INTO app_icons(device_id,app_key,raw_app,hash,png,updated_at) VALUES(?,?,?,?,?,?)');
+  for(const device of ['white-old','white-other']) insert.run(device,'raw-v1:fixturewhite',app,hash(pale),pale,1);
+  resetIcons();
+  assert.equal(put('white-old',useful),1);
+  assert.equal(iconFor(app,'white-old'),hash(useful));
+  assert.equal(iconFor(app,'white-other'),hash(pale));
+  assert.equal(put('white-glyph',flat(64,255,true)),1);
+  assert.equal(put('white-legit-color',flat(96,252)),1);
+});
+
+function flat(size, tone, glyph = false, alphaChannel = true) {
+  const sizeBytes=Buffer.alloc(13);
+  sizeBytes.writeUInt32BE(size);
+  sizeBytes.writeUInt32BE(size,4);
+  sizeBytes[8]=8; sizeBytes[9]=alphaChannel?6:2;
+  const channels=alphaChannel?4:3, row=1+size*channels;
+  const pixels=Buffer.alloc(size*row);
+  for(let y=0;y<size;y++){
+    pixels[y*row]=1; // Sub
+    for(let x=0;x<size;x++){
+      const at=y*row+1+x*channels;
+      const a=n=> !glyph || (y>=10 && y<30 && n>=10 && n<30) ? 255 : 0;
+      if(x===0)pixels.fill(tone,at,at+3);
+      if(alphaChannel)pixels[at+3]=(a(x)-(x===0?0:a(x-1)))&255;
+    }
+  }
+  return Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),chunk('IHDR',sizeBytes),
+    chunk('IDAT',deflateSync(pixels)),chunk('IEND',Buffer.alloc(0))]);
+}
+
