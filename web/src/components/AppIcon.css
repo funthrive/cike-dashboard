@@ -40,6 +40,41 @@
   object-fit: contain;
 }
 
+.rank-artwork {
+  position: relative;
+  flex: none;
+  inline-size: 36px;
+  block-size: 36px;
+}
+.rank-artwork-default,
+.rank-artwork-pair {
+  position: absolute;
+  inset: 0;
+}
+.rank-artwork-pair {
+  opacity: 0;
+}
+/* Keep one fallback until both exact images are ready; do not show two
+   initials or promote one of the two images into a group representative. */
+.rank-artwork:has(> .rank-artwork-pair > .loaded + .loaded) > .rank-artwork-pair {
+  opacity: 1;
+}
+.rank-artwork:has(> .rank-artwork-pair > .loaded + .loaded) > .rank-artwork-default {
+  opacity: 0;
+}
+.rank-artwork-pair > .app-icon {
+  position: absolute;
+  box-shadow: 0 0 0 1px var(--surface);
+}
+.rank-artwork-pair > .app-icon:first-child {
+  inset-block-start: 0;
+  inset-inline-start: 0;
+}
+.rank-artwork-pair > .app-icon:last-child {
+  inset-block-end: 0;
+  inset-inline-end: 0;
+}
+
 .device-info .device-now .app-icon {
   margin-inline-end: 5px;
 }

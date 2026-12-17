@@ -2,10 +2,24 @@ import { bilingual, uiLanguage } from '../locale';
 import { copy } from './../translations';
 import { useRef, useState, type ReactNode, type PointerEvent } from 'react';
 import { AppIcon } from './AppIcon';
+import { rankSourcePair } from './rankSourcePair';
 import { Breakdown, TotalsByDevice, type DeviceTime } from './DeviceTime';
 import { Link, useNavigate } from 'react-router-dom';
 import { appColor, fmtDur, HOUR, pad } from '../api';
 import { Icon } from './Icon';
+
+function RankArtwork({ app }: { app: AppStat }) {
+  const pair = !app.icon ? rankSourcePair(app.devices) : null;
+  if (!pair) return <AppIcon hash={app.icon} label={app.label} />;
+  return (
+    <span className="rank-artwork" aria-hidden="true">
+      <span className="rank-artwork-default"><AppIcon label={app.label} /></span>
+      <span className="rank-artwork-pair">
+        {pair.map(hash => <AppIcon key={hash} hash={hash} label={app.label} size={20} />)}
+      </span>
+    </span>
+  );
+}
 
 export type Slice = { activeMs: number; foregroundMs: number };
 export type AppStat = {
@@ -295,9 +309,12 @@ export function Ranking({ sum, compact = false }: { sum: Summary; compact?: bool
             <button
               className="rank"
               aria-expanded={detail === (a.key || a.app)}
+              aria-description={!a.icon && (a.devices?.length ?? 0) > 1 && a.devices.some(d => d.icon)
+                ? bilingual('展开可按设备查看来源图标', 'Expand to view app icons by device')
+                : undefined}
               onClick={() => setDetail(detail === (a.key || a.app) ? '' : a.key || a.app)}
             >
-              <AppIcon hash={a.icon} label={a.label} />
+              <RankArtwork app={a} />
               <span className="rank-content">
                 <b>
                   {a.label}
@@ -317,7 +334,8 @@ export function Ranking({ sum, compact = false }: { sum: Summary; compact?: bool
               <div>
                 <div className="rank-info">
                   {a.devices?.length ? (
-                    <Breakdown front={foreground} timing={{ ...a, activeMs: a.ms }} />
+                    <Breakdown front={foreground} timing={{ ...a, activeMs: a.ms }}
+                      iconLabel={!a.icon && detail === (a.key || a.app) ? a.label : undefined} />
                   ) : (
                     <span>
                       {copy("交互")} {fmtDur(a.ms)} · {copy("前台")} {fmtDur(a.foregroundMs)}

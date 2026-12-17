@@ -2,6 +2,7 @@ import { bilingual } from '../locale';
 import { copy } from './../translations';
 import { useState } from 'react';
 import { Icon } from './Icon';
+import { AppIcon } from './AppIcon';
 import './DeviceTime.css';
 
 export type DeviceTime = {
@@ -38,7 +39,9 @@ function time(ms: number) {
   return (h ? h + bilingual(' 时 ', ' hr ') : '') + (m ? m + bilingual(' 分 ', ' min ') : '') + (s ? s + (" " + copy("秒")) : '') || copy("0 秒");
 }
 
-export function Breakdown({ timing, front, full = false }: { timing: Timing; front: boolean; full?: boolean }) {
+export function Breakdown({ timing, front, full = false, iconLabel }: {
+  timing: Timing; front: boolean; full?: boolean; iconLabel?: string;
+}) {
   const data = ordered(timing.devices);
   const total = front ? timing.foregroundMs : timing.activeMs;
   const unique = (front ? timing.uniqueForegroundMs : timing.uniqueMs) ?? total;
@@ -63,7 +66,9 @@ export function Breakdown({ timing, front, full = false }: { timing: Timing; fro
         <div key={d.id} className={'device-contribution ' + kind(d)}>
           <div className="device-amounts">
             <span>
-              <Icon name={kind(d)} size={16} />
+              {iconLabel && d.icon
+                ? <AppIcon hash={d.icon} label={iconLabel} size={24} />
+                : <Icon name={kind(d)} size={16} />}
               <b>{d.name}</b>
             </span>
             <span>
